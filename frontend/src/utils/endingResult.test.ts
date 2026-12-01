@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isSocialMilestone, journalHighlights, type RunDecision } from '../game/runJournal'
 import {
   ENDINGS,
   TOTAL_SCORE,
@@ -60,6 +61,37 @@ describe('resolveEnding', () => {
 
   it('always returns an ending (final entry is a catch-all)', () => {
     expect(resolveEnding({ intelligence: 5, health: 5, wealth: 5 })).toBeDefined()
+  })
+})
+
+describe('decisions in new run endings', () => {
+  const healthy = { intelligence: 5, health: 9, wealth: 5 }
+  function socialChoice(quarter: number, taskId: string, choiceLabel: string): RunDecision {
+    return {
+      quarter, taskId, choiceLabel, taskTitle: taskId,
+      change: { intelligence: 0, health: 1, wealth: 0 },
+      kind: 'choice', endsRun: false,
+      socialMilestone: isSocialMilestone(taskId, choiceLabel),
+    }
+  }
+  const party = socialChoice(1, 'q1-social-welcome-party', 'Party Socialising')
+  const join = socialChoice(1, 'q1-social-join-isa', 'Prioritise Friendship')
+  const market = socialChoice(2, 'q2-social-market-day', 'Share Your Culture')
+  const stayHome = socialChoice(3, 'q3-social-s2-welcome-party', 'Stay Home and Rest')
+
+  it('requires actually socialising in two different quarters, in addition to health', () => {
+    expect(resolveEnding(healthy, []).id).toBe('showed-up-survived')
+    expect(resolveEnding(healthy, [party, join, stayHome]).id).toBe('showed-up-survived')
+    expect(resolveEnding(healthy, [party, market]).id).toBe('main-character-party')
+    expect(resolveEnding({ ...healthy, health: 6 }, [party, market]).id).toBe('showed-up-survived')
+  })
+
+  it('surfaces separate social quarters and includes a fatal decision when reviewing a failed run', () => {
+    const minor = { ...stayHome, change: { intelligence: 0, health: 0, wealth: 0 } }
+    const final = { ...minor, taskId: 'final', endsRun: true }
+    expect(journalHighlights([party, join, market, minor], true)).toContain(market)
+    expect(journalHighlights([party, join, market, minor, final], false)).toContain(final)
+    expect(journalHighlights([party, join, market, minor, final], false)).toHaveLength(3)
   })
 })
 

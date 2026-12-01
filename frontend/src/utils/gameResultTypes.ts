@@ -1,4 +1,5 @@
 import type { AttributeSnapshot, EndingRank, EndingTheme } from './endingResult'
+import type { RunDecision } from '../game/runJournal'
 
 export interface GameResult {
   id: string
@@ -12,6 +13,7 @@ export interface GameResult {
   endingTheme: EndingTheme
   snapshot: AttributeSnapshot
   achievements: string[]
+  runDecisions?: RunDecision[]
   timestamp: number
 }
 

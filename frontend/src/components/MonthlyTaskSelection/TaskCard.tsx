@@ -40,6 +40,7 @@ export function TaskCard({ task, selected, onToggle }: Props) {
 
       {/* Title */}
       <div className="flex flex-1 flex-col justify-center px-3 py-2 pr-6">
+        {task.storyTask && <small className="story-task-label">{translate('Story Task')}</small>}
         <p className="font-serif text-sm font-semibold leading-snug text-desk-dark">
           {translate(task.name)}
         </p>

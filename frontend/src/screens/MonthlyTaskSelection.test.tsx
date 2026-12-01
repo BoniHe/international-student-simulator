@@ -49,7 +49,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate }
 })
 
-import { fetchEventsByQuarter } from '../api/events'
+import { fetchEventsByQuarter, fetchRandomEvent } from '../api/events'
 
 function makeStore() {
   return configureStore({
@@ -57,9 +57,9 @@ function makeStore() {
   })
 }
 
-function renderScreen() {
+function renderScreen(store = makeStore()) {
   return render(
-    <Provider store={makeStore()}>
+    <Provider store={store}>
       <MemoryRouter>
         <MonthlyTaskSelection />
       </MemoryRouter>
@@ -102,20 +102,45 @@ describe('MonthlyTaskSelection', () => {
     expect(screen.queryByText('Join a Club')).not.toBeInTheDocument()
   })
 
-  it('removes task from available list when selected', async () => {
-    renderScreen()
-    // Wait for tasks to load
-    const taskBtn = await screen.findByText('Go to Lecture')
-    // The task card button is the closest button ancestor
-    fireEvent.click(taskBtn.closest('button')!)
-    // Task moves to selected panel — queryByRole restricts to the available list area
-    await waitFor(() => {
-      const allButtons = screen.queryAllByRole('button')
-      const availableTaskBtns = allButtons.filter(
-        (b) => b.getAttribute('data-sfx') === 'task-select'
-      )
-      expect(availableTaskBtns.every(b => !b.textContent?.includes('Go to Lecture'))).toBe(true)
+  it('keeps the illustration when moving a task to the compact plan and back', async () => {
+    vi.stubGlobal('innerWidth', 844)
+    try {
+      renderScreen()
+      const available = await screen.findByRole('button', { name: 'Go to Lecture' })
+      const illustration = available.querySelector('img')?.getAttribute('src')
+      expect(illustration).toBeTruthy()
+
+      fireEvent.click(available)
+      expect(screen.queryByRole('button', { name: 'Go to Lecture' })).toBeNull()
+      const selected = screen.getByRole('button', { name: 'Remove Go to Lecture' })
+      expect(selected.querySelector('img')).toHaveAttribute('src', illustration)
+
+      fireEvent.click(selected)
+      expect(screen.getByRole('button', { name: 'Go to Lecture' }).querySelector('img'))
+        .toHaveAttribute('src', illustration)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('starts tasks in the new order, leaving the surprise after the chosen tasks', async () => {
+    const store = makeStore()
+    vi.mocked(fetchRandomEvent).mockResolvedValue({
+      event: { ...MOCK_EVENTS[0], eventKey: 'surprise', category: 'random' },
     })
+    renderScreen(store)
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to Lecture' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Study Group' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Social' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Join a Club' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move one place earlier: Join a Club' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move one place earlier: Join a Club' }))
+    expect(screen.getByRole('button', { name: 'Move one place earlier: Join a Club' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Start Month' }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/task-interaction'))
+    expect(store.getState().game.quarters[1]?.selectedTasks.map((task) => task.id))
+      .toEqual(['social-001', 'study-001', 'study-002'])
+    expect(store.getState().game.quarters[1]?.randomTask?.id).toBe('surprise')
   })
 
   it('shows no tasks when API returns empty events', async () => {

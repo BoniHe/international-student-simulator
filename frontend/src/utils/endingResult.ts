@@ -1,7 +1,9 @@
 import { clamp0to10 } from './level'
+import { socialQuarters, type RunDecision } from '../game/runJournal'
 
 export type EndingTheme = 'happy' | 'bad'
 export type EndingRank = 'S' | 'A' | 'B' | 'C'
+export const PARTY_ENDING_ID = 'main-character-party'
 
 export interface AttributeSnapshot {
   intelligence: number
@@ -17,7 +19,7 @@ export interface Ending {
   rank: EndingRank
   description: string
   unlockText: string
-  predicate: (s: AttributeSnapshot) => boolean
+  predicate: (s: AttributeSnapshot, decisions?: readonly RunDecision[]) => boolean
 }
 
 const isHigh = (v: number) => v >= 8
@@ -108,17 +110,19 @@ export const ENDINGS: readonly Ending[] = [
       isHigh(wealth) && wealth >= intelligence && wealth >= health,
   },
   {
-    id: 'main-character-party',
+    id: PARTY_ENDING_ID,
     title: 'The Main Character of Every Party',
-    type: 'Health Ending',
+    type: 'Social Ending',
     theme: 'happy',
     rank: 'B',
     description:
       'Every student club has heard your name, and your contact list is longer than your course timetable. Somehow, you turned campus life into your personal reality show.',
     unlockText:
-      'Your health and lifestyle stat became your strongest attribute, carrying the year through social energy.',
-    predicate: ({ intelligence, health, wealth }) =>
-      isHigh(health) && health >= intelligence && health >= wealth,
+      'Keep health at 8 or above and among your strongest attributes, and make meaningful social choices in at least two different quarters.',
+    predicate: ({ intelligence, health, wealth }, decisions) =>
+      isHigh(health) && health >= intelligence && health >= wealth &&
+      // Results from older versions have no decision history.
+      (decisions === undefined || socialQuarters(decisions) >= 2),
   },
   {
     id: 'showed-up-survived',
@@ -134,14 +138,14 @@ export const ENDINGS: readonly Ending[] = [
   },
 ] as const
 
-export function resolveEnding(snapshot: AttributeSnapshot): Ending {
+export function resolveEnding(snapshot: AttributeSnapshot, decisions?: readonly RunDecision[]): Ending {
   const safe: AttributeSnapshot = {
     intelligence: clamp0to10(snapshot.intelligence),
     health: clamp0to10(snapshot.health),
     wealth: clamp0to10(snapshot.wealth),
   }
 
-  const match = ENDINGS.find((e) => e.predicate(safe))
+  const match = ENDINGS.find((e) => e.predicate(safe, decisions))
   // The final entry has predicate `() => true`, so this is unreachable — but the
   // non-null assertion keeps the return type clean for callers.
   return match ?? ENDINGS[ENDINGS.length - 1]!

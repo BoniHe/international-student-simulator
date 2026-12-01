@@ -1,15 +1,17 @@
 import { useCompactLayout } from '../mobile/useCompactLayout'
 import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
 import { MobileFrame, MobileStats } from '../mobile/layout'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion, LayoutGroup } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import type { RootState } from '../store'
 import taskBg from '../assets/CommonImage/common-background.png'
 import { taskTip } from '../components/MonthlyTaskSelection/images'
+import { CompactTaskPlanner } from '../components/MonthlyTaskSelection/CompactTaskPlanner'
 import { fetchEventsByQuarter, fetchRandomEvent } from '../api/events'
 import { confirmQuarterTasks } from '../slices/gameSlice'
+import { availableCampusTask } from '../game/campusStory'
 import type { AppDispatch } from '../store'
 import {
   AttributeBar,
@@ -28,16 +30,20 @@ import settingImg from '../assets/CommonImage/setting.png'
 
 export function MonthlyTaskSelection() {
   useLanguage()
-  const compact = useCompactLayout()
+  const compact = useCompactLayout(1120)
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const quarter = useSelector((s: RootState) => s.game.currentQuarter) as 1 | 2 | 3 | 4
   const currentStats = useSelector((s: RootState) => s.game.currentStats)
+  const campusStory = useSelector((s: RootState) => s.game.campusStory)
   const { musicEnabled, setMusicEnabled, sfxEnabled, setSfxEnabled } = useMusicContext()
   const [activeCategory, setActiveCategory] = useState<Category>('Study')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
+  const [committing, setCommitting] = useState(false)
+  const confirmation = useRef<AbortController | null>(null)
+  useEffect(() => () => confirmation.current?.abort(), [])
   const [showFullToast, setShowFullToast] = useState(false)
   const [showSettingsModal, setShowSettingsModal] = useState(false)
 
@@ -67,14 +73,17 @@ export function MonthlyTaskSelection() {
     return () => { cancelled = true }
   }, [quarter])
 
-  const visibleTasks = tasks.filter(
+  const campusTask = availableCampusTask(quarter, campusStory)
+  const quarterTasks = campusTask ? [campusTask, ...tasks] : tasks
+  const visibleTasks = quarterTasks.filter(
     (t) => t.category === activeCategory && !selectedIds.includes(t.id)
   )
   const selectedTasks: (Task | undefined)[] = selectedIds.map(
-    (id) => tasks.find((t) => t.id === id)
+    (id) => quarterTasks.find((t) => t.id === id)
   )
 
   function toggleTask(id: string) {
+    if (confirmation.current) return
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((s) => s !== id)
       if (prev.length >= MAX_PLAYER_SELECTIONS) {
@@ -86,50 +95,74 @@ export function MonthlyTaskSelection() {
     })
   }
 
-  async function handleConfirm() {
-    const chosen = selectedIds
-      .map((id) => tasks.find((t) => t.id === id))
-      .filter((t): t is Task => t !== undefined)
+  function moveEarlier(id: string) {
+    if (confirmation.current) return
+    setSelectedIds((current) => {
+      const position = current.indexOf(id)
+      if (position <= 0) return current
+      const reordered = [...current]
+      reordered[position - 1] = current[position]
+      reordered[position] = current[position - 1]
+      return reordered
+    })
+  }
 
-    console.log('[Selected Tasks]', chosen.map(t => ({ id: t.id, name: t.name, category: t.category })))
+  async function handleConfirm() {
+    const chosen = selectedTasks.filter((task): task is Task => task !== undefined)
+    if (confirmation.current || chosen.length !== MAX_PLAYER_SELECTIONS) return
+
+    const attempt = new AbortController()
+    confirmation.current = attempt
+    setCommitting(true)
+    let randomTask: Task
 
     try {
       const { event } = await fetchRandomEvent(quarter)
-      const randomTask = mapEventToTask(event)
-      console.log('[Random Task]', { id: randomTask.id, name: randomTask.name, category: event.category })
-      dispatch(confirmQuarterTasks({
-        quarter: quarter,
-        selectedTasks: chosen,
-        randomTask,
-      }))
+      randomTask = mapEventToTask(event)
     } catch {
-      dispatch(confirmQuarterTasks({
-        quarter: quarter,
-        selectedTasks: chosen,
-        randomTask: { id: 'random-fallback', category: 'Study', name: 'Random Event', illustration: '' },
-      }))
+      randomTask = { id: 'random-fallback', category: 'Study', name: 'Random Event', illustration: '' }
     }
 
+    if (attempt.signal.aborted) return
+    dispatch(confirmQuarterTasks({ quarter, selectedTasks: chosen, randomTask }))
     navigate('/task-interaction')
   }
 
-  if (compact) return <MobileFrame title={translate(`Quarter ${quarter}`)} onSettings={() => setShowSettingsModal(true)}>
-    <MobileStats {...currentStats} />
-    <div className="mobile-planning">
-      <section className="mobile-task-browser">
-        <nav className="mobile-categories" aria-label={translate("Available Tasks")}>{(['Study', 'Entertainment', 'Social'] as Category[]).map(category => <button type="button" key={category} aria-pressed={category === activeCategory} onClick={() => setActiveCategory(category)}>{translate(category)}</button>)}</nav>
-        <div className="mobile-task-grid">{loading ? <p>{translate("Loading tasks…")}</p> : visibleTasks.map(task => <button type="button" key={task.id} onClick={() => toggleTask(task.id)} disabled={selectedIds.length >= MAX_PLAYER_SELECTIONS}><span>{translate(task.name)}</span><span aria-hidden="true">＋</span></button>)}</div>
-      </section>
-      <aside className="mobile-plan"><h2>{translate("Selected This Quarter")}</h2><p>{translate(selectedIds.length)} / {translate(MAX_PLAYER_SELECTIONS)}</p>
-        <div className="mobile-selected">{selectedTasks.map(task => task && <button type="button" key={task.id} onClick={() => toggleTask(task.id)} aria-label={translate(`Remove ${task.name}`)}>{translate(task.name)}<span aria-hidden="true"> ×</span></button>)}</div>
-        <button type="button" className="mobile-primary" disabled={selectedIds.length !== MAX_PLAYER_SELECTIONS} onClick={handleConfirm}>{translate("Start Month")}</button>
-      </aside>
-    </div>
-    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
-  </MobileFrame>
+  if (compact) {
+    return (
+      <MobileFrame
+        title={`Quarter ${quarter}`}
+        theme="task-journal"
+        onSettings={() => setShowSettingsModal(true)}
+      >
+        <MobileStats {...currentStats} />
+        <CompactTaskPlanner
+          category={activeCategory}
+          onCategoryChange={setActiveCategory}
+          tasks={visibleTasks}
+          selectedTasks={selectedTasks}
+          selectedCount={selectedIds.length}
+          loading={loading}
+          committing={committing}
+          onMoveEarlier={moveEarlier}
+          onToggle={toggleTask}
+          onConfirm={handleConfirm}
+        />
+        {showSettingsModal && (
+          <SettingsModal
+            musicEnabled={musicEnabled}
+            sfxEnabled={sfxEnabled}
+            onMusicToggle={setMusicEnabled}
+            onSfxToggle={setSfxEnabled}
+            onClose={() => setShowSettingsModal(false)}
+          />
+        )}
+      </MobileFrame>
+    )
+  }
   return (
     <div
-      className="flex h-dvh w-full flex-col overflow-hidden"
+      className="flex h-dvh w-full flex-col overflow-auto"
       style={{
         backgroundImage: `url(${taskBg})`,
         backgroundSize: '100% 100%',
@@ -173,6 +206,8 @@ export function MonthlyTaskSelection() {
                 selectedCount={selectedIds.length}
                 allSelected={selectedIds.length === MAX_PLAYER_SELECTIONS}
                 onRemove={toggleTask}
+                onMoveEarlier={moveEarlier}
+                committing={committing}
                 onConfirm={handleConfirm}
               />
             </div>

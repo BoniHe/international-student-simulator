@@ -48,8 +48,8 @@ export function translate<T>(value: T): T {
       : undefined
   if (result === undefined) {
     if (/^Quarter \d+$/.test(key)) result = key.replace(/^Quarter (\d+)$/, '第 $1 季度')
-    else if (/^Graduation in \d+ quarters$/.test(key))
-      result = key.replace(/^Graduation in (\d+) quarters$/, '距离毕业还有 $1 个季度')
+    else if (/^Graduation in \d+ quarters?$/.test(key))
+      result = key.replace(/^Graduation in (\d+) quarters?$/, '距离毕业还有 $1 个季度')
     else if (key.startsWith('Remove ')) result = '移除：' + translate(key.slice(7))
     else if (key.startsWith('Select ')) result = '选择' + translate(key.slice(7))
     else if (key.endsWith(' Achievements')) result = translate(key.slice(0, -13)) + '成就'

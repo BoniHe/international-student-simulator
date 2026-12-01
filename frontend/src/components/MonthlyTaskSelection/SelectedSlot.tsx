@@ -10,9 +10,10 @@ interface Props {
   task: Task | undefined
   onRemove: () => void
   placeholder?: string
+  disabled?: boolean
 }
 
-export function SelectedSlot({ task, onRemove, placeholder = '— Pending —' }: Props) {
+export function SelectedSlot({ task, onRemove, placeholder = '— Pending —', disabled = false }: Props) {
   useLanguage()
   const baseStyle = {
     height: '68px',
@@ -26,6 +27,7 @@ export function SelectedSlot({ task, onRemove, placeholder = '— Pending —' }
       <button
         type="button"
         onClick={onRemove}
+        disabled={disabled}
         className="flex w-full items-center rounded transition-all duration-200 cursor-pointer hover:brightness-95 active:scale-[0.98]"
         style={baseStyle}
         aria-label={translate(`Remove ${task.name}`)}

@@ -18,6 +18,8 @@ export interface TaskInteractionContent {
   image: string
   options: ChoiceOption[]
   isRandomEvent?: boolean
+  interactiveRandom?: boolean
+  storyTask?: boolean
   autoEffects?: Record<AttributeKey, number>
   achievementKey?: string | null
 }
@@ -26,7 +28,9 @@ export interface RouteTask {
   id?: string
   name?: string
   category?: string
+  storyTask?: boolean
   options?: {
+    id?: string
     label: string
     story: string
     effects: { intelligence: number; health: number; wealth: number }

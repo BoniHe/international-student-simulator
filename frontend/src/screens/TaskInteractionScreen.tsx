@@ -9,8 +9,15 @@ import commonBackground from '../assets/CommonImage/common-background.png'
 import { popupBg, popupButton } from '../assets/EndingCollection'
 import { AttributeBar } from '../components/MonthlyTaskSelection'
 import type { AppDispatch, RootState } from '../store'
-import { earnAchievement, updateStats } from '../slices/gameSlice'
+import { earnAchievement, updateStats, updateCampusStory, recordQuarterDecisions } from '../slices/gameSlice'
+import { advanceCampusStory } from '../game/campusStory'
+import { getRoleAbility, previewRoleAbility } from '../game/roleAbilities'
+import { RoleAbilityControl } from '../components/TaskInteractionScreen/RoleAbilityControl'
+import { isSocialMilestone, type RunDecision } from '../game/runJournal'
+import { applyTaskEffects, statChange, statsAtZero, type TaskStats } from '../components/TaskInteractionScreen/effects'
+import { taskRequiresChoice } from '../components/TaskInteractionScreen/utils'
 import { post } from '../utils/request'
+import { generateId } from '../utils/gameResultTypes'
 import { coinSfx } from '../contexts/MusicContext'
 import { useMusicContext } from '../contexts/MusicContext'
 import { SettingsModal } from '../components/TitleScreen/SettingsModal'
@@ -19,7 +26,6 @@ import {
   AchievementToast,
   TaskArtworkPanel,
   TaskChoicePanel,
-  clampStat,
   defaultContent,
   taskFromRouteTask,
   taskLibrary,
@@ -73,6 +79,13 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
   const currentStats = useSelector((s: RootState) => s.game.currentStats)
   const quarterPlan = useSelector((s: RootState) => s.game.quarters[currentQuarter])
   const selectedCharacter = useSelector((s: RootState) => s.game.selectedCharacter)
+  const campusStory = useSelector((s: RootState) => s.game.campusStory)
+  const [quarterStory, setQuarterStory] = useState(campusStory)
+  const [storyNote, setStoryNote] = useState<string>()
+  const [quarterDecisions, setQuarterDecisions] = useState<RunDecision[]>([])
+  const [choiceChange, setChoiceChange] = useState<TaskStats | null>(null)
+  const runDecisions = useSelector((s: RootState) => s.game.runDecisions)
+  const roleAbilityUsed = useSelector((s: RootState) => s.game.roleAbilityUsed)
   const earnedAchievements = useSelector((s: RootState) => s.game.earnedAchievements)
 
   const tasks = useMemo(() => {
@@ -188,50 +201,86 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
     }
   }, [taskIndex])
 
+  const abilityUsed = roleAbilityUsed || quarterDecisions.some((decision) => decision.kind === 'ability')
+  const canUseAbility = !selectedOption && !pendingSnapshot
+
+  const useAbility = () => {
+    const ability = getRoleAbility(selectedCharacter?.id)
+    if (!ability || abilityUsed || !canUseAbility) return
+    const { projected, change, error } = previewRoleAbility(ability, stats)
+    if (error) return
+    setStats(projected)
+    setQuarterDecisions((decisions) => [
+      ...decisions,
+      {
+        quarter: currentQuarter,
+        taskId: `ability-${selectedCharacter?.id}`,
+        taskTitle: 'Role Ability',
+        choiceLabel: ability.title,
+        change: { intelligence: change.intelligence, health: change.health, wealth: change.money },
+        kind: 'ability',
+        socialMilestone: false,
+        endsRun: false,
+      },
+    ])
+  }
+
   const handleChoice = (option: ChoiceOption) => {
+    if (selectedOption || pendingSnapshot) return
+
+    const nextStory = advanceCampusStory(quarterStory, currentTask.taskId, option.id)
+    if (nextStory !== quarterStory) {
+      setQuarterStory(nextStory)
+      if (nextStory === 'club-member') {
+        setStoryNote('The club kept your contact details. Look for an invitation in next quarter’s study tasks.')
+      } else if (nextStory === 'project-complete') {
+        setStoryNote('Your mentor was impressed. Look for their message in the final quarter.')
+      }
+    }
     setSelectedOption(option)
-    setStats((current) => ({
-      intelligence: clampStat(current.intelligence + option.effects.intelligence),
-      health: clampStat(current.health + option.effects.health),
-      money: clampStat(current.money + option.effects.money),
-    }))
+    const nextStats = applyTaskEffects(stats, option.effects)
+    setChoiceChange(statChange(stats, nextStats))
+    setStats(nextStats)
     if (option.achievementKey) {
       tryEarnAchievement(option.achievementKey)
     }
   }
 
   const handleNext = () => {
-    const fx = currentTask.autoEffects
+    if (pendingSnapshot || (taskRequiresChoice(currentTask) && !selectedOption)) return
+
     const autoOption =
-      !fx && currentTask.isRandomEvent && currentTask.options.length > 0
-        ? currentTask.options[0]
-        : null
+      !currentTask.autoEffects && !taskRequiresChoice(currentTask) ? currentTask.options[0] : undefined
+    const autoEffects = currentTask.autoEffects ?? autoOption?.effects
+    const nextStats = autoEffects ? applyTaskEffects(stats, autoEffects) : stats
+    const endsRun = statsAtZero(nextStats)
+    const change = choiceChange ?? statChange(stats, nextStats)
+    const decision = selectedOption || endsRun ? {
+      quarter: currentQuarter,
+      taskId: currentTask.taskId,
+      taskTitle: currentTask.title,
+      choiceLabel: selectedOption?.text ?? 'An unexpected event ended the run',
+      change: { intelligence: change.intelligence, health: change.health, wealth: change.money },
+      kind: currentTask.storyTask || storyNote ? 'story' : currentTask.isRandomEvent ? 'surprise' : 'choice',
+      socialMilestone: Boolean(selectedOption && isSocialMilestone(currentTask.taskId, selectedOption.text)),
+      endsRun,
+    } satisfies RunDecision : null
+    const decisions = decision ? [...quarterDecisions, decision] : quarterDecisions
 
-    const nextStats = fx
-      ? {
-          intelligence: clampStat(stats.intelligence + (fx.intelligence ?? 0)),
-          health: clampStat(stats.health + (fx.health ?? 0)),
-          money: clampStat(stats.money + (fx.money ?? 0)),
-        }
-      : autoOption
-        ? {
-            intelligence: clampStat(stats.intelligence + autoOption.effects.intelligence),
-            health: clampStat(stats.health + autoOption.effects.health),
-            money: clampStat(stats.money + autoOption.effects.money),
-          }
-        : stats
-
-    if (fx || autoOption) setStats(nextStats)
+    if (autoEffects) setStats(nextStats)
     if (autoOption?.achievementKey) tryEarnAchievement(autoOption.achievementKey)
 
-    if (nextStats.intelligence === 0 || nextStats.health === 0 || nextStats.money === 0) {
+    if (endsRun || isLastTask) {
+      dispatch(recordQuarterDecisions({ quarter: currentQuarter, decisions }))
       dispatch(updateStats({ intelligence: nextStats.intelligence, health: nextStats.health, wealth: nextStats.money }))
+    }
+    if (endsRun) {
       setPendingSnapshot({ intelligence: nextStats.intelligence, health: nextStats.health, wealth: nextStats.money })
       return
     }
 
     if (isLastTask) {
-      dispatch(updateStats({ intelligence: nextStats.intelligence, health: nextStats.health, wealth: nextStats.money }))
+      if (quarterStory !== campusStory) dispatch(updateCampusStory(quarterStory))
       if (nextStats.intelligence >= 10) tryEarnAchievement('wait-am-i-actually-a-genius', false)
       if (nextStats.health >= 10) tryEarnAchievement('doing-great', false)
       if (nextStats.money >= 10) tryEarnAchievement('future-forbes-list-candidate', false)
@@ -242,25 +291,53 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
       return
     }
 
-    setTaskIndex((current) => current + 1)
+    setQuarterDecisions(decisions)
+    setTaskIndex(taskIndex + 1)
+    setChoiceChange(null)
     setSelectedOption(null)
+    setStoryNote(undefined)
   }
 
   const handleReset = () => {
     setTaskIndex(0)
     setStats(initialStats)
+    setQuarterDecisions([])
+    setChoiceChange(null)
+    setQuarterStory(campusStory)
+    setStoryNote(undefined)
     setSelectedOption(null)
     setToastKey(null)
   }
 
   const dismissToast = useCallback(() => setToastKey(null), [])
 
-  if (compact) return <MobileFrame title={translate(`Quarter ${currentQuarter}`)} onSettings={() => setShowSettingsModal(true)}>
-    <MobileStats intelligence={stats.intelligence} health={stats.health} wealth={stats.money} />
-    <div className="mobile-event"><TaskChoicePanel currentTask={currentTask} taskIndex={taskIndex} totalTasks={tasks.length} selectedOption={selectedOption} isLastTask={isLastTask} onChoice={handleChoice} onNext={handleNext} /></div>
+  const viewEnding = () => {
+    if (!pendingSnapshot) return
+    navigate('/ending-result', {
+      replace: true,
+      state: { snapshot: pendingSnapshot, runDecisions, resultId: generateId() },
+    })
+  }
+
+  const roleControl = selectedCharacter && (
+    <RoleAbilityControl
+      characterId={selectedCharacter.id}
+      current={stats}
+      used={abilityUsed}
+      betweenChoices={canUseAbility}
+      onUse={useAbility}
+    />
+  )
+
+  if (compact) return <MobileFrame title={`Quarter ${currentQuarter}`} theme="task-journal" onSettings={() => setShowSettingsModal(true)}>
+    <div className="task-attribute-row">
+      <MobileStats intelligence={stats.intelligence} health={stats.health} wealth={stats.money} />
+      {roleControl}
+    </div>
+    <div className="journal-event"><TaskChoicePanel showArtwork currentStats={stats} choiceChange={choiceChange} storyNote={storyNote} currentTask={currentTask} taskIndex={taskIndex} totalTasks={tasks.length} selectedOption={selectedOption} isLastTask={isLastTask} onChoice={handleChoice} onNext={handleNext} /></div>
     <AchievementToast achievementKey={toastKey} onDismiss={dismissToast} />
     {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
-    {pendingSnapshot && <div className="mobile-dialog" role="dialog" aria-modal="true" aria-label={translate("Game Over")}><section><h2>{translate("Game Over")}</h2><p>{translate("One of your key attributes dropped to zero, ending the run before graduation could become a victory lap.")}</p><button type="button" onClick={() => navigate('/ending-result', { replace: true, state: { snapshot: pendingSnapshot } })}>{translate("View Ending")}</button></section></div>}
+    {pendingSnapshot && <div className="mobile-dialog" role="dialog" aria-modal="true" aria-label={translate("Game Over")}><section><h2>{translate("Game Over")}</h2><p>{translate("One of your key attributes dropped to zero, ending the run before graduation could become a victory lap.")}</p><button type="button" onClick={viewEnding}>{translate("View Ending")}</button></section></div>}
   </MobileFrame>
   return (
     <div
@@ -288,6 +365,9 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
                 className="grid w-full max-w-[1120px] grid-cols-[minmax(0,430px)_1fr] items-stretch gap-10"
               >
                 <TaskChoicePanel
+                  currentStats={stats}
+                  choiceChange={choiceChange}
+                  storyNote={storyNote}
                   currentTask={currentTask}
                   taskIndex={taskIndex}
                   totalTasks={tasks.length}
@@ -322,6 +402,7 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
         </div>
       </div>
 
+      {roleControl && <div className="desktop-role-ability">{roleControl}</div>}
       <AchievementToast achievementKey={toastKey} onDismiss={dismissToast} />
 
       <button
@@ -354,7 +435,7 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
               type="button"
               aria-label={translate("Close")}
               className="translate-y-[150%]"
-              onClick={() => navigate('/ending-result', { replace: true, state: { snapshot: pendingSnapshot } })}
+              onClick={viewEnding}
             >
               <LocalizedImage src={popupButton} alt="Close" className="h-[53px] w-[196px]" />
             </button>

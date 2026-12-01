@@ -16,6 +16,7 @@ export interface Task {
   category: Category
   name: string
   illustration: string
+  storyTask?: boolean
   description?: string
   options?: EventOption[]
   achievementKey?: string | null

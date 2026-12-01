@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type Task, MAX_PLAYER_SELECTIONS } from './types'
 import { SelectedSlot } from './SelectedSlot'
+import { TaskOrderButton } from './TaskOrderButton'
 import { selectedTasksTitle, selectedTasksBg, taskConfirmBottom } from './images'
 
 // Panel: 360×340px. Slot cards: 300×68px (px-[30px] gives 300px inner width).
@@ -15,6 +16,8 @@ interface Props {
   selectedCount: number
   allSelected: boolean
   onRemove: (id: string) => void
+  onMoveEarlier: (id: string) => void
+  committing: boolean
   onConfirm: () => void
 }
 
@@ -23,6 +26,8 @@ export function MonthlyPlanBoard({
   selectedCount,
   allSelected,
   onRemove,
+  onMoveEarlier,
+  committing,
   onConfirm,
 }: Props) {
   useLanguage()
@@ -62,13 +67,25 @@ export function MonthlyPlanBoard({
 
       {/* Slot cards + confirm button */}
       <div className="flex flex-col gap-2 px-[30px] pb-3">
-        {Array.from({ length: MAX_PLAYER_SELECTIONS }).map((_, i) => (
-          <SelectedSlot
-            key={i}
-            task={selectedTasks[i]}
-            onRemove={() => selectedTasks[i] && onRemove(selectedTasks[i]!.id)}
-          />
-        ))}
+        {Array.from({ length: MAX_PLAYER_SELECTIONS }, (_, index) => {
+          const task = selectedTasks[index]
+          return (
+            <div className="plan-order-row" key={task?.id ?? `empty-${index}`}>
+              <SelectedSlot
+                task={task}
+                disabled={committing}
+                onRemove={() => task && onRemove(task.id)}
+              />
+              {task && (
+                <TaskOrderButton
+                  name={task.name}
+                  disabled={index === 0 || committing}
+                  onMove={() => onMoveEarlier(task.id)}
+                />
+              )}
+            </div>
+          )
+        })}
 
         {/* Random event slot - only shows when all tasks are selected */}
         <AnimatePresence>
@@ -109,6 +126,7 @@ export function MonthlyPlanBoard({
               whileHover={{ scale: 1.06 }}
               whileTap={{ scale: 0.96 }}
               onClick={onConfirm}
+              disabled={committing}
               className="w-full"
               style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
             >

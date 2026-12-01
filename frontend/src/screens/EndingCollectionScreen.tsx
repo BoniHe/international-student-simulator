@@ -165,8 +165,7 @@ export function EndingCollectionScreen() {
     navigate('/ending-result', {
       state: latestLocalResult
         ? {
-            snapshot: latestLocalResult.snapshot,
-            playerName: latestLocalResult.playerName,
+            recordedResultId: latestLocalResult.id,
           }
         : undefined,
     })
@@ -204,6 +203,9 @@ export function EndingCollectionScreen() {
   }
 
   if (compact) return <MobileFrame title={translate("Ending Collection")} onSettings={() => setShowSettingsModal(true)} actions={<button type="button" onClick={() => setShowAchievements(true)}>{translate("View Achievements")}</button>}>
+    {latestLocalResult && (
+      <button type="button" onClick={handleBackToResult}>{translate('Back to Ending Result')}</button>
+    )}
     <p className="mobile-collection-progress">{translate("Unlocked ")}{translate(unlockedCount)} / {translate(endings.length)}{translate(" · Achievements Collected ")}{translate(earnedAchievementKeys.length)} / {translate(achievementTotal)}</p>
     <div className="mobile-endings">{endings.map(ending => <article key={ending.endingId}><span>{translate(ending.status)}</span><h2>{translate(ending.title)}</h2>{ending.status === 'Unlocked' && <p>{translate(ending.description)}</p>}</article>)}</div>
     {showAchievements && <AchievementModal earnedKeys={earnedAchievementKeys} onClose={() => setShowAchievements(false)} />}

@@ -6,6 +6,8 @@ import { store } from './store'
 import { ToastContainer } from './components/common/Toast'
 import './index.css'
 import './responsive.css'
+import './visual-preview.css'
+import './task-journal.css'
 import App from './App'
 
 const queryClient = new QueryClient()

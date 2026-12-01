@@ -51,16 +51,18 @@ export function MobileFrame({
   children,
   onSettings,
   actions,
+  theme,
 }: {
   title: string
   children: ReactNode
   onSettings?: () => void
   actions?: ReactNode
+  theme?: string
 }) {
   useLanguage()
   const navigate = useNavigate()
   return (
-    <main className="mobile-shell">
+    <main className={theme ? `mobile-shell ${theme}` : 'mobile-shell'}>
       <header className="mobile-header">
         <button type="button" onClick={() => navigate('/')} aria-label={t('Back to Home')}>
           ← {t('Back to Home')}

@@ -2,6 +2,8 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { Character, CharacterStats } from '../components/CharacterSelectScreen/constants'
 import type { Task } from '../components/MonthlyTaskSelection/types'
 import { loginSuccess, logout } from './authSlice'
+import type { CampusStory } from '../game/campusStory'
+import type { RunDecision } from '../game/runJournal'
 
 interface QuarterTasks {
   selectedTasks: Task[]   // 3 player-chosen tasks
@@ -16,6 +18,9 @@ interface GameState {
   selectedCharacter: Character | null
   currentStats: CharacterStats
   currentQuarter: number
+  campusStory: CampusStory
+  runDecisions: RunDecision[]
+  roleAbilityUsed: boolean
   quarters: Partial<Record<1 | 2 | 3 | 4, QuarterTasks>>
   earnedAchievements: string[]
 }
@@ -48,6 +53,9 @@ const initialState: GameState = {
   selectedCharacter: readStoredCharacter(),
   currentStats: readStoredCharacter()?.stats ?? DEFAULT_STATS,
   currentQuarter: 1,
+  campusStory: 'none',
+  runDecisions: [],
+  roleAbilityUsed: false,
   quarters: {},
   earnedAchievements: readStoredAchievements(),
 }
@@ -71,6 +79,18 @@ const gameSlice = createSlice({
     updateStats(state, action: PayloadAction<CharacterStats>) {
       state.currentStats = action.payload
     },
+    updateCampusStory(state, action: PayloadAction<CampusStory>) {
+      state.campusStory = action.payload
+    },
+    recordQuarterDecisions(state, action: PayloadAction<{ quarter: number; decisions: RunDecision[] }>) {
+      const { quarter, decisions } = action.payload
+      const priorAbility = state.runDecisions.find((decision) => decision.quarter === quarter && decision.kind === 'ability')
+      const usedThisQuarter = decisions.some((decision) => decision.kind === 'ability')
+      state.roleAbilityUsed ||= usedThisQuarter
+      const recorded = priorAbility && !usedThisQuarter ? [priorAbility, ...decisions] : decisions
+      state.runDecisions = [...state.runDecisions.filter((decision) => decision.quarter !== quarter), ...recorded]
+        .sort((a, b) => a.quarter - b.quarter)
+    },
     advanceQuarter(state) {
       if (state.currentQuarter < 4) state.currentQuarter++
     },
@@ -91,6 +111,9 @@ const gameSlice = createSlice({
       state.selectedCharacter = null
       state.currentStats = DEFAULT_STATS
       state.currentQuarter = 1
+      state.campusStory = 'none'
+      state.runDecisions = []
+      state.roleAbilityUsed = false
       state.quarters = {}
       state.earnedAchievements = []
       persistAchievements([])
@@ -114,6 +137,8 @@ export const {
   selectCharacter,
   confirmQuarterTasks,
   updateStats,
+  updateCampusStory,
+  recordQuarterDecisions,
   advanceQuarter,
   setQuarter,
   earnAchievement,

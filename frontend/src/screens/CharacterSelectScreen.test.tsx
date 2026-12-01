@@ -90,9 +90,9 @@ describe('CharacterSelectScreen', () => {
     expect(screen.getByText('Heavenly Dragon')).toBeInTheDocument()
   })
 
-  it('renders the CHARACTER LIST heading', () => {
+  it('renders the character selection heading', () => {
     renderScreen()
-    expect(screen.getByText('CHARACTER LIST')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Choose Your Character' })).toBeInTheDocument()
   })
 
   it('navigates to /monthly-task-selection when a character is selected', () => {

@@ -1,6 +1,7 @@
 import { get } from '../utils/request'
 
 export interface EventOption {
+  id?: string
   label: string
   story: string
   effects: { intelligence: number; health: number; wealth: number }

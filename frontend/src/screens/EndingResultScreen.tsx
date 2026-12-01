@@ -10,6 +10,8 @@ import type { AppDispatch, RootState } from '../store'
 import {
   type AttributeSnapshot,
   resolveEnding,
+  ENDINGS,
+  PARTY_ENDING_ID,
   calculateScore,
 } from '../utils/endingResult'
 import { addRecord, LAST_RESULT_KEY } from '../store/gameHistorySlice'
@@ -18,6 +20,8 @@ import { post } from '../utils/request'
 import { fetchAchievements, getEarnedCategories } from '../api/achievements'
 import { AchievementCategoryModal } from '../components/EndingResultScreen/AchievementCategoryModal'
 import { RankingListModal } from '../components/EndingResultScreen/RankingListModal'
+import { RunRecap } from '../components/EndingResultScreen/RunRecap'
+import type { RunDecision } from '../game/runJournal'
 import { SettingsModal } from '../components/TitleScreen/SettingsModal'
 import { endingBgm, useMusicContext } from '../contexts/MusicContext'
 
@@ -47,6 +51,9 @@ const CATEGORY_ORDER = ['Study', 'Health', 'Wealth', 'Crown']
 interface EndingLocationState {
   snapshot?:   Partial<AttributeSnapshot>
   playerName?: string
+  runDecisions?: RunDecision[]
+  recordedResultId?: string
+  resultId?: string
 }
 
 const FALLBACK_SNAPSHOT: AttributeSnapshot = { intelligence: 7, health: 6, wealth: 6 }
@@ -78,7 +85,12 @@ export function EndingResultScreen() {
   const location          = useLocation()
   const dispatch          = useDispatch<AppDispatch>()
   const selectedCharacter = useSelector((s: RootState) => s.game.selectedCharacter)
-  const earnedAchievements = useSelector((s: RootState) => s.game.earnedAchievements)
+  const currentAchievements = useSelector((s: RootState) => s.game.earnedAchievements)
+  const results = useSelector((s: RootState) => s.gameHistory.records)
+  const routeState = location.state as EndingLocationState | null
+  const savedId = routeState?.recordedResultId ?? routeState?.resultId
+  const archivedResult = results.find((result) => result.id === savedId)
+  const earnedAchievements = archivedResult?.achievements ?? currentAchievements
   const auth = useSelector((s: RootState) => s.auth)
   const { musicEnabled, setMusicEnabled, sfxEnabled, setSfxEnabled, setCustomBgm } = useMusicContext()
 
@@ -96,16 +108,20 @@ export function EndingResultScreen() {
   const [revealedLen, setRevealedLen] = useState(0)
   const [descFullyRevealed, setDescFullyRevealed] = useState(false)
 
-  const snapshot   = useMemo(() => readSnapshot(location.state),  [location.state])
-  const ending     = useMemo(() => resolveEnding(snapshot),       [snapshot])
-  const score      = useMemo(() => calculateScore(snapshot),      [snapshot])
+  const snapshot = useMemo(() => archivedResult?.snapshot ?? readSnapshot(routeState), [archivedResult, routeState])
+  const runDecisions = archivedResult ? archivedResult.runDecisions : routeState?.runDecisions
+  const ending = ENDINGS.find((candidate) => candidate.id === archivedResult?.endingId)
+    ?? resolveEnding(snapshot, runDecisions)
+  const score = archivedResult?.score ?? calculateScore(snapshot)
 
-  const playerName = selectedCharacter?.title
-    ?? (location.state as EndingLocationState | null)?.playerName
-    ?? 'Player'
-  const characterId = selectedCharacter?.id ?? null
+  const playerName = archivedResult?.playerName ?? selectedCharacter?.title ?? routeState?.playerName ?? 'Player'
+  const characterId = archivedResult ? archivedResult.characterId : selectedCharacter?.id ?? null
 
-  const [resultId] = useState(() => generateId())
+  const [fallbackResultId] = useState(() => generateId())
+  const resultId = routeState?.resultId ?? fallbackResultId
+  const recap = runDecisions?.length
+    ? <RunRecap decisions={runDecisions} socialEnding={ending.id === PARTY_ENDING_ID} />
+    : null
 
   // Resolve earned categories from achievement keys
   useEffect(() => {
@@ -148,7 +164,7 @@ export function EndingResultScreen() {
 
   // Deduplicate by resultId so re-mounts (e.g. StrictMode) don't double-submit.
   useEffect(() => {
-    if (localStorage.getItem(LAST_RESULT_KEY) === resultId) return
+    if (archivedResult || localStorage.getItem(LAST_RESULT_KEY) === resultId) return
 
     const now = Date.now()
 
@@ -164,6 +180,7 @@ export function EndingResultScreen() {
       endingTheme: ending.theme,
       snapshot,
       achievements: earnedAchievements,
+      runDecisions,
       timestamp:   now,
     }
     dispatch(addRecord(record))
@@ -184,7 +201,7 @@ export function EndingResultScreen() {
         timestamp:   now,
       }).catch(() => { /* offline or server unavailable — localStorage copy remains */ })
     }
-  }, [dispatch, resultId, ending, score, snapshot, playerName, characterId, earnedAchievements, auth.token])
+  }, [dispatch, resultId, ending, score, snapshot, playerName, characterId, earnedAchievements, auth.token, auth.userId, archivedResult, runDecisions])
 
   // Inject button-filter styles once instead of re-creating on every render
   useEffect(() => {
@@ -199,7 +216,7 @@ export function EndingResultScreen() {
   }, [])
 
   if (compact) return <MobileFrame title={translate("ENDING")} onSettings={() => setShowSettingsModal(true)}>
-    <section className="mobile-ending"><div><h2>{translate(ending.title)}</h2><p>{translate(ending.description)}</p><MobileStats {...snapshot} /><p>{translate("Score: ")}{translate(score)} / 100</p></div>
+    <section className="mobile-ending"><div><h2>{translate(ending.title)}</h2><p>{translate(ending.description)}</p><MobileStats {...snapshot} /><p>{translate("Score: ")}{translate(score)} / 100</p>{recap}</div>
     <nav><button type="button" onClick={() => setShowRankingsModal(true)}>{translate("Ranking List")}</button><button type="button" onClick={() => navigate('/endings')}>{translate("Ending Collection")}</button>{visibleCategories.map(cat => <button type="button" key={cat} onClick={() => setSelectedCategory(cat)}>{translate(cat)}{translate(" Achievements")}</button>)}<button type="button" onClick={() => navigate('/')}>{translate("Replay")}</button></nav></section>
     {showRankingsModal && <RankingListModal onClose={() => setShowRankingsModal(false)} />}
     {selectedCategory && <AchievementCategoryModal category={selectedCategory} earnedKeys={earnedAchievements} onClose={() => setSelectedCategory(null)} />}
@@ -271,6 +288,7 @@ export function EndingResultScreen() {
                 <span className="animate-pulse text-[#ae7437]">|</span>
               )}
             </motion.p>
+            {recap}
           </div>
 
           {/* Achievement category buttons */}

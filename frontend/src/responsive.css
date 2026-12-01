@@ -217,131 +217,9 @@ html[lang='zh-CN'] .font-serif {
 .mobile-character-card button {
   width: 100%;
 }
-.mobile-planning {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(210px, 0.58fr);
-  gap: 12px;
-  height: calc(100% - 36px);
-  min-height: 210px;
-}
-.mobile-task-browser,
-.mobile-plan {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.mobile-categories {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.mobile-categories button {
-  flex: 1;
-  font-size: 14px;
-}
-.mobile-categories button[aria-pressed='true'],
 .mobile-shell .mobile-primary {
   background: #764d2c;
   color: #fff7e6;
-}
-.mobile-task-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  overflow-y: auto;
-  align-content: start;
-  padding: 2px;
-}
-.mobile-task-grid button {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: center;
-  text-align: left;
-  font-size: 14px;
-  min-height: 58px;
-}
-.mobile-plan {
-  border-radius: 16px;
-  padding: 10px;
-  background: #d5b68850;
-}
-.mobile-plan h2 {
-  font-size: 15px;
-  font-weight: 800;
-}
-.mobile-plan > p {
-  font-size: 12px;
-}
-.mobile-selected {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin: 5px 0;
-}
-.mobile-selected button {
-  font-size: 13px;
-  text-align: left;
-}
-.mobile-event {
-  height: calc(100% - 36px);
-  min-height: 210px;
-}
-.mobile-event > section {
-  height: 100% !important;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.85fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 7px 18px;
-  padding: 10px 14px !important;
-  background: #fff7e7 !important;
-  border: 1px solid #b98e5a;
-  border-radius: 18px;
-}
-.mobile-event > section > :not(:last-child) {
-  grid-column: 1;
-}
-.mobile-event > section > div:first-child {
-  font-size: 12px;
-}
-.mobile-event > section > h1 {
-  font-size: 21px;
-  min-height: 0;
-  margin: 0;
-}
-.mobile-event > section > p {
-  font-size: 15px;
-  font-style: normal;
-  overflow-y: auto;
-  margin: 0;
-  line-height: 1.6;
-}
-.mobile-event > section > div:last-child {
-  grid-column: 2;
-  grid-row: 1 / 4;
-  overflow-y: auto;
-  gap: 7px;
-  margin: 0;
-}
-.mobile-event > section > div:last-child button {
-  height: auto;
-  min-height: 44px;
-  background: #ecd3a8 !important;
-  border: 1px solid #b98e5a !important;
-  padding: 8px 12px !important;
-}
-.mobile-event > section > div:last-child button[style*='hidden'] {
-  display: none;
-}
-.mobile-event > section > div:last-child button img {
-  display: none;
-}
-.mobile-event > section > div:last-child button span {
-  padding: 0;
-  font-size: 14px;
 }
 .mobile-summary,
 .mobile-ending {
@@ -516,12 +394,4 @@ html[lang='zh-CN'] .font-serif {
   font-size: 18px;
   white-space: nowrap;
   padding: 10px 14px;
-}
-.mobile-event > section > div:nth-child(3) {
-  min-height: 0;
-  overflow-y: auto;
-}
-.mobile-event > section > div:nth-child(3) p {
-  font-size: 14px;
-  line-height: 1.5;
 }

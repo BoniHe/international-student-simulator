@@ -13,6 +13,7 @@ import { EndingResultScreen } from './screens/EndingResultScreen'
 import { EndingCollectionScreen } from './screens/EndingCollectionScreen'
 import type { AppDispatch, RootState } from './store'
 import { advanceQuarter } from './slices/gameSlice'
+import { generateId } from './utils/gameResultTypes'
 import { MusicProvider } from './contexts/MusicContext'
 import { AuthRestore } from './components/common/AuthRestore'
 
@@ -21,6 +22,7 @@ function NextQuarterBridge() {
   const dispatch = useDispatch<AppDispatch>()
   const currentQuarter = useSelector((s: RootState) => s.game.currentQuarter)
   const currentStats = useSelector((s: RootState) => s.game.currentStats)
+  const runDecisions = useSelector((s: RootState) => s.game.runDecisions)
   const hasAdvanced = useRef(false)
 
   useEffect(() => {
@@ -30,14 +32,14 @@ function NextQuarterBridge() {
     if (currentQuarter >= 4) {
       navigate('/ending-result', {
         replace: true,
-        state: { snapshot: currentStats },
+        state: { snapshot: currentStats, runDecisions, resultId: generateId() },
       })
       return
     }
 
     dispatch(advanceQuarter())
     navigate('/monthly-task-selection', { replace: true })
-  }, [currentQuarter, currentStats, dispatch, navigate])
+  }, [currentQuarter, currentStats, dispatch, navigate, runDecisions])
 
   return null
 }

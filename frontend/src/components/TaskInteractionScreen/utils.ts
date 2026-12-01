@@ -1,9 +1,9 @@
 import { attributeLabels, taskLibrary } from './constants'
+import { campusChoiceId, getInteractiveRandomEvent } from '../../game/campusStory'
+import { rebalanceChoice } from '../../game/choiceBalance'
 import type { AttributeLevel, RouteTask, TaskInteractionContent } from './types'
 
-export function clampStat(value: number) {
-  return Math.max(0, Math.min(10, value))
-}
+export { clampStat } from './effects'
 
 export function getLevel(value: number): AttributeLevel {
   if (value <= 34) return 'bad'
@@ -46,6 +46,12 @@ function getVisualTask(task: RouteTask, index: number) {
   return taskLibrary[index % taskLibrary.length]
 }
 
+export function taskRequiresChoice(task: TaskInteractionContent): boolean {
+  return !task.isRandomEvent || task.interactiveRandom === true
+}
+
+const TASK_CATEGORIES = ['Study', 'Social', 'Entertainment', 'Travel'] as const
+
 export function taskFromRouteTask(
   task: RouteTask,
   index: number,
@@ -56,17 +62,22 @@ export function taskFromRouteTask(
 
   const isRandom = isRandomEvent || !!task.isRandomEvent || task.category?.toLowerCase() === 'random'
 
+  const interactiveEvent = isRandom ? getInteractiveRandomEvent(task.id) : undefined
+  const category = TASK_CATEGORIES.find((item) => item.toLowerCase() === task.category?.toLowerCase())
   const base = {
     ...visualTask,
     taskId: task.id ?? visualTask.taskId,
     title: task.name ?? visualTask.title,
     description: task.description ?? visualTask.description,
     isRandomEvent: isRandom,
+    storyTask: task.storyTask,
+    category: isRandom ? 'Random' as const : category ?? visualTask.category,
   }
 
-  if (task.options && task.options.length > 0) {
-    if (isRandom) {
-      const picked = task.options[Math.floor(Math.random() * task.options.length)]
+  const options = interactiveEvent?.options ?? task.options
+  if (options?.length) {
+    if (isRandom && !interactiveEvent) {
+      const picked = options[Math.floor(Math.random() * options.length)]
       return {
         ...base,
         options: [],
@@ -80,17 +91,22 @@ export function taskFromRouteTask(
     }
     return {
       ...base,
-      options: task.options.map((opt, i) => ({
-        id: `option-${i}`,
-        text: opt.label,
-        resultText: opt.story,
-        effects: {
-          intelligence: opt.effects.intelligence,
-          health: opt.effects.health,
-          money: opt.effects.wealth,
-        },
-        achievementKey: opt.achievementKey ?? null,
-      })),
+      description: interactiveEvent?.description ?? base.description,
+      interactiveRandom: interactiveEvent !== undefined,
+      options: options.map((original, index) => {
+        const opt = rebalanceChoice(task.id, original)
+        return {
+          id: opt.id ?? campusChoiceId(task.id, original.label) ?? `option-${index}`,
+          text: opt.label,
+          resultText: opt.story,
+          effects: {
+            intelligence: opt.effects.intelligence,
+            health: opt.effects.health,
+            money: opt.effects.wealth,
+          },
+          achievementKey: opt.achievementKey ?? null,
+        }
+      }),
     }
   }
 
