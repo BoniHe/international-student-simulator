@@ -40,6 +40,15 @@ function NextQuarterBridge() {
   return null
 }
 
+// Restore the full Pages URL before the router reads the initial location.
+const redirect = sessionStorage.getItem('spa_redirect')
+if (redirect) {
+  sessionStorage.removeItem('spa_redirect')
+  if (redirect.startsWith(import.meta.env.BASE_URL) && !redirect.startsWith('//')) {
+    window.history.replaceState(null, '', redirect)
+  }
+}
+
 const router = createBrowserRouter([
   {
     path: '/',

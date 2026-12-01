@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => ({
-  base: mode === 'production' ? '/group-project-no-wifi-team/' : '/',
+  base: mode === 'production' ? '/international-student-simulator/' : '/',
   plugins: [tailwindcss(), react()],
   server: {
     proxy: {
