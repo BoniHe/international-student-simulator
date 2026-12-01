@@ -1,3 +1,4 @@
+import { translate, useLanguage } from '../../i18n/locale'
 import type { ReactNode } from 'react'
 
 type BannerTone = 'default' | 'happy' | 'bad'
@@ -19,6 +20,7 @@ const TONE_BG: Record<BannerTone, string> = {
  * the game's mood states; "default" matches the existing TitleScreen.
  */
 export function Banner({ tone = 'default', className = '', children }: BannerProps) {
+  useLanguage()
   return (
     <div className={`relative inline-flex items-center justify-center px-8 py-4 ${className}`}>
       <div
@@ -29,7 +31,7 @@ export function Banner({ tone = 'default', className = '', children }: BannerPro
         `}
       />
       <div className="relative z-10 text-center font-serif font-bold text-btn-text">
-        {children}
+        {translate(children)}
       </div>
     </div>
   )

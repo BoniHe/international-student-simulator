@@ -1,3 +1,6 @@
+import { useCompactLayout } from '../mobile/useCompactLayout'
+import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
+import { MobileFrame, MobileStats } from '../mobile/layout'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -60,6 +63,8 @@ function buildLivingExpensesTask(amount: number, image: string, quarter: number)
 }
 
 export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
+  useLanguage()
+  const compact = useCompactLayout()
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const location = useLocation()
@@ -250,6 +255,13 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
 
   const dismissToast = useCallback(() => setToastKey(null), [])
 
+  if (compact) return <MobileFrame title={translate(`Quarter ${currentQuarter}`)} onSettings={() => setShowSettingsModal(true)}>
+    <MobileStats intelligence={stats.intelligence} health={stats.health} wealth={stats.money} />
+    <div className="mobile-event"><TaskChoicePanel currentTask={currentTask} taskIndex={taskIndex} totalTasks={tasks.length} selectedOption={selectedOption} isLastTask={isLastTask} onChoice={handleChoice} onNext={handleNext} /></div>
+    <AchievementToast achievementKey={toastKey} onDismiss={dismissToast} />
+    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
+    {pendingSnapshot && <div className="mobile-dialog" role="dialog" aria-modal="true" aria-label={translate("Game Over")}><section><h2>{translate("Game Over")}</h2><p>{translate("One of your key attributes dropped to zero, ending the run before graduation could become a victory lap.")}</p><button type="button" onClick={() => navigate('/ending-result', { replace: true, state: { snapshot: pendingSnapshot } })}>{translate("View Ending")}</button></section></div>}
+  </MobileFrame>
   return (
     <div
       className="relative flex h-dvh w-full items-center justify-center overflow-hidden"
@@ -292,7 +304,7 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
           <div className="pointer-events-none absolute left-8 top-8 flex gap-2">
             <button
               type="button"
-              aria-label="Reset task interaction"
+              aria-label={translate("Reset task interaction")}
               onClick={handleReset}
               className="pointer-events-auto h-9 w-9 rounded-full font-serif text-xl font-bold text-desk-dark transition hover:scale-105"
             >
@@ -300,7 +312,7 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
             </button>
             <button
               type="button"
-              aria-label="Back to monthly task selection"
+              aria-label={translate("Back to monthly task selection")}
               onClick={() => navigate('/monthly-task-selection')}
               className="pointer-events-auto h-9 w-9 rounded-full font-serif text-xl font-bold text-desk-dark transition hover:scale-105"
             >
@@ -316,9 +328,9 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
         type="button"
         onClick={() => setShowSettingsModal(true)}
         className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95 sm:w-[74px]"
-        aria-label="Settings"
+        aria-label={translate("Settings")}
       >
-        <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+        <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
       </button>
 
       {showSettingsModal && (
@@ -337,16 +349,14 @@ export function TaskInteractionScreen({ content }: TaskInteractionScreenProps) {
             className="relative flex w-[min(541px,90vw)] flex-col items-center justify-center gap-6 px-12 py-10"
             style={{ backgroundImage: `url(${popupBg})`, backgroundSize: '100% 100%', aspectRatio: '541/451' }}
           >
-            <p className="-translate-y-[30%] text-center font-serif text-[1.05rem] leading-relaxed text-[#3d2b1f]">
-              Unfortunately, you&apos;ve failed to meet the &apos;all-around development&apos; standards required of a top-tier international student.
-            </p>
+            <p className="-translate-y-[30%] text-center font-serif text-[1.05rem] leading-relaxed text-[#3d2b1f]">{translate("Unfortunately, you've failed to meet the 'all-around development' standards required of a top-tier international student.")}</p>
             <button
               type="button"
-              aria-label="Close"
+              aria-label={translate("Close")}
               className="translate-y-[150%]"
               onClick={() => navigate('/ending-result', { replace: true, state: { snapshot: pendingSnapshot } })}
             >
-              <img src={popupButton} alt="Close" className="h-[53px] w-[196px]" />
+              <LocalizedImage src={popupButton} alt="Close" className="h-[53px] w-[196px]" />
             </button>
           </div>
         </div>

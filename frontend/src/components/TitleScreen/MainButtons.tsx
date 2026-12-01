@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { useGoogleLogin } from '@react-oauth/google'
@@ -19,6 +20,7 @@ interface AuthResponse {
 const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string)?.trim() || ''
 
 function GoogleSignInButton() {
+  useLanguage()
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
 
@@ -42,9 +44,9 @@ function GoogleSignInButton() {
       type="button"
       onClick={() => googleLogin()}
       className="w-[90px] transition duration-200 hover:scale-105 active:scale-95 sm:w-[100px] cursor-pointer"
-      aria-label="Sign In"
+      aria-label={translate("Sign In")}
     >
-      <img src={signInImg} alt="Sign In" className="w-full scale-125 drop-shadow-md sm:scale-140" />
+      <LocalizedImage src={signInImg} alt="Sign In" className="w-full scale-125 drop-shadow-md sm:scale-140" />
     </button>
   )
 }
@@ -60,15 +62,16 @@ export function MainButtons({
   onLogout: () => void
   isLoggedIn?: boolean
 }) {
+  useLanguage()
   return (
     <div className="flex flex-col items-center justify-center">
       <button
         type="button"
         onClick={onStart}
         className="w-[240px] transition duration-200 hover:scale-105 active:scale-95 sm:w-[340px] lg:w-[390px] cursor-pointer"
-        aria-label="Start Game"
+        aria-label={translate("Start Game")}
       >
-        <img
+        <LocalizedImage
           src={startGameImg}
           alt="Start Game"
           className="w-full drop-shadow-[0_10px_12px_rgba(72,41,17,0.32)]"
@@ -80,9 +83,9 @@ export function MainButtons({
           type="button"
           onClick={onAbout}
           className="w-[90px] transition duration-200 hover:scale-105 active:scale-95 sm:w-[100px] cursor-pointer"
-          aria-label="About Us"
+          aria-label={translate("About Us")}
         >
-          <img src={aboutUsImg} alt="About Us" className="w-full scale-110 drop-shadow-md sm:scale-125" />
+          <LocalizedImage src={aboutUsImg} alt="About Us" className="w-full scale-110 drop-shadow-md sm:scale-125" />
         </button>
 
         {!isLoggedIn ? (
@@ -92,9 +95,9 @@ export function MainButtons({
             type="button"
             onClick={onLogout}
             className="w-[90px] transition duration-200 hover:scale-105 active:scale-95 sm:w-[100px] cursor-pointer"
-            aria-label="Sign Out"
+            aria-label={translate("Sign Out")}
           >
-            <img src={signoutImg} alt="Sign Out" className="w-full scale-125 drop-shadow-md sm:scale-140" />
+            <LocalizedImage src={signoutImg} alt="Sign Out" className="w-full scale-125 drop-shadow-md sm:scale-140" />
           </button>
         )}
       </div>

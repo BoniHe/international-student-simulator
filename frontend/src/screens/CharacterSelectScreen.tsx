@@ -1,3 +1,6 @@
+import { useCompactLayout } from '../mobile/useCompactLayout'
+import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
+import { MobileFrame, MobileStats } from '../mobile/layout'
 import { useRef, useState } from 'react'
 import { usePreloadImages } from '../utils/preloadImages'
 import taskBg from '../assets/CommonImage/common-background.png'
@@ -17,6 +20,8 @@ import type { AppDispatch } from '../store'
 import settingImg from '../assets/CommonImage/setting.png'
 
 export function CharacterSelectScreen() {
+  useLanguage()
+  const compact = useCompactLayout()
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -46,6 +51,15 @@ export function CharacterSelectScreen() {
     navigate('/monthly-task-selection')
   }
 
+  if (compact) return <MobileFrame title={translate("Choose Your Character")} onSettings={() => setShowSettingsModal(true)}>
+    <div className="mobile-character-list">{characters.map(character => <article key={character.id} className="mobile-character-card">
+      <LocalizedImage src={character.icon} alt="" />
+      <div><h2>{translate(character.title)}</h2><p>{translate(character.description)}</p>
+      <MobileStats {...character.stats} />
+      <button type="button" onClick={() => chooseCharacter(character)}>{translate("Select ")}{translate(character.title)}</button></div>
+    </article>)}</div>
+    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
+  </MobileFrame>
   if (isMobile) {
     return (
       <main
@@ -56,44 +70,37 @@ export function CharacterSelectScreen() {
           type="button"
           onClick={() => navigate('/')}
           className="mb-5 w-[165px] transition duration-200 active:scale-95"
-          aria-label="Back to Home"
+          aria-label={translate("Back to Home")}
         >
-          <img src={backHomeBtn} alt="Back to Home" className="w-full" />
+          <LocalizedImage src={backHomeBtn} alt="Back to Home" className="w-full" />
         </button>
 
         <button
           type="button"
           onClick={() => setShowSettingsModal(true)}
           className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95"
-          aria-label="Settings"
+          aria-label={translate("Settings")}
         >
-          <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+          <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
         </button>
 
         <section className="relative overflow-hidden rounded-[24px] border-[3px] border-[#cfa472] bg-[#fff2d9]/90 px-4 py-6 text-center shadow-[0_10px_18px_rgba(83,50,24,0.12)]">
           <div className="pointer-events-none absolute inset-[10px] rounded-[18px] border border-[#e7c89d]" />
 
-          <img src={heroPlane} alt="" className="absolute left-3 top-2 w-[115px] opacity-85" />
+          <LocalizedImage src={heroPlane} alt="" className="absolute left-3 top-2 w-[115px] opacity-85" />
 
-          <img src={heroLeft} alt="" className="absolute bottom-1 left-1 w-[105px] opacity-90" />
+          <LocalizedImage src={heroLeft} alt="" className="absolute bottom-1 left-1 w-[105px] opacity-90" />
 
-          <img src={heroRight} alt="" className="absolute bottom-1 right-1 w-[120px] opacity-90" />
+          <LocalizedImage src={heroRight} alt="" className="absolute bottom-1 right-1 w-[120px] opacity-90" />
 
           <div className="relative z-10 mx-auto max-w-[320px]">
-            <p className="text-[11px] font-bold tracking-[0.22em] text-[#9a6840]">
-              INTERNATIONAL STUDENT SIMULATOR
-            </p>
+            <p className="text-[11px] font-bold tracking-[0.22em] text-[#9a6840]">{translate("INTERNATIONAL STUDENT SIMULATOR")}</p>
 
-            <h1 className="mt-3 text-[36px] font-bold leading-[0.95] text-[#5c3318]">
-              Choose Your Character
-            </h1>
+            <h1 className="mt-3 text-[36px] font-bold leading-[0.95] text-[#5c3318]">{translate("Choose Your Character")}</h1>
 
             <div className="my-3 text-[17px] text-[#9d6b41]">── ✦ 🎓 ✦ ──</div>
 
-            <p className="text-[14px] leading-[1.55] text-[#7a5030]">
-              Each character begins with different strengths and weaknesses. Your starting
-              attributes will affect your student life and possible endings.
-            </p>
+            <p className="text-[14px] leading-[1.55] text-[#7a5030]">{translate("Each character begins with different strengths and weaknesses. Your starting attributes will affect your student life and possible endings.")}</p>
           </div>
         </section>
 
@@ -101,9 +108,7 @@ export function CharacterSelectScreen() {
           <div className="mb-4 flex items-center gap-3">
             <span className="text-[30px] leading-none text-[#b5804e]">▌</span>
 
-            <h2 className="text-[20px] font-bold tracking-[0.13em] text-[#724624]">
-              CHARACTER LIST
-            </h2>
+            <h2 className="text-[20px] font-bold tracking-[0.13em] text-[#724624]">{translate("CHARACTER LIST")}</h2>
           </div>
 
           <div className="flex flex-col gap-5 pb-8">
@@ -154,40 +159,32 @@ export function CharacterSelectScreen() {
             type="button"
             onClick={() => navigate('/')}
             className="absolute left-[82px] top-[48px] z-30 w-[215px] transition duration-200 hover:scale-105 active:scale-95"
-            aria-label="Back to Home"
+            aria-label={translate("Back to Home")}
           >
-            <img src={backHomeBtn} alt="Back to Home" className="w-full" />
+            <LocalizedImage src={backHomeBtn} alt="Back to Home" className="w-full" />
           </button>
 
           <section className="absolute left-[120px] top-[120px] z-20 h-[275px] w-[1125px] rounded-[28px] border-[3px] border-[#cfa472] bg-[#fff2d9]/88 shadow-[0_10px_18px_rgba(83,50,24,0.12)]">
             <div className="absolute inset-[12px] rounded-[22px] border border-[#e7c89d]" />
 
-            <img src={heroLeft} alt="" className="absolute bottom-[-20px] left-[30px] w-[255px]" />
+            <LocalizedImage src={heroLeft} alt="" className="absolute bottom-[-20px] left-[30px] w-[255px]" />
 
-            <img
+            <LocalizedImage
               src={heroRight}
               alt=""
               className="absolute bottom-[-35px] right-[34px] w-[265px]"
             />
 
-            <img src={heroPlane} alt="" className="absolute left-[60px] top-[10px] w-[550px]" />
+            <LocalizedImage src={heroPlane} alt="" className="absolute left-[60px] top-[10px] w-[550px]" />
 
             <div className="relative z-40 flex h-full flex-col items-center justify-center px-[100px] text-center">
-              <p className="mb-[15px] text-[20px] font-bold tracking-[0.30em] text-[#9a6840]">
-                INTERNATIONAL STUDENT SIMULATOR
-              </p>
+              <p className="mb-[15px] text-[20px] font-bold tracking-[0.30em] text-[#9a6840]">{translate("INTERNATIONAL STUDENT SIMULATOR")}</p>
 
-              <h1 className="text-[60px] font-bold leading-[1] text-[#5c3318]">
-                Choose Your Character
-              </h1>
+              <h1 className="text-[60px] font-bold leading-[1] text-[#5c3318]">{translate("Choose Your Character")}</h1>
 
               <div className="my-[10px] text-[21px] text-[#9d6b41]">─── ✦ 🎓 ✦ ───</div>
 
-              <p className="text-[18px] leading-[1.6] text-[#7a5030]">
-                Each character starts with different attribute levels.
-                <br />
-                Scroll horizontally to view all character options.
-              </p>
+              <p className="text-[18px] leading-[1.6] text-[#7a5030]">{translate("Each character starts with different attribute levels.")}<br />{translate("Scroll horizontally to view all character options.")}</p>
             </div>
           </section>
 
@@ -195,9 +192,7 @@ export function CharacterSelectScreen() {
             <div className="flex items-center gap-4">
               <span className="text-[36px] leading-none text-[#b5804e]">▌</span>
 
-              <h2 className="text-[24px] font-bold tracking-[0.16em] text-[#724624]">
-                CHARACTER LIST
-              </h2>
+              <h2 className="text-[24px] font-bold tracking-[0.16em] text-[#724624]">{translate("CHARACTER LIST")}</h2>
             </div>
           </section>
 
@@ -207,18 +202,18 @@ export function CharacterSelectScreen() {
                 type="button"
                 onClick={scrollLeftHandler}
                 className="absolute left-[-65px] top-[235px] z-30 w-[100px] transition duration-200 hover:scale-110 active:scale-95"
-                aria-label="Scroll left"
+                aria-label={translate("Scroll left")}
               >
-                <img src={arrowLeft} alt="left" className="w-full" />
+                <LocalizedImage src={arrowLeft} alt="left" className="w-full" />
               </button>
 
               <button
                 type="button"
                 onClick={scrollRightHandler}
                 className="absolute right-[-65px] top-[235px] z-30 w-[100px] transition duration-200 hover:scale-110 active:scale-95"
-                aria-label="Scroll right"
+                aria-label={translate("Scroll right")}
               >
-                <img src={arrowRight} alt="right" className="w-full" />
+                <LocalizedImage src={arrowRight} alt="right" className="w-full" />
               </button>
 
               <div
@@ -246,9 +241,9 @@ export function CharacterSelectScreen() {
         type="button"
         onClick={() => setShowSettingsModal(true)}
         className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95 sm:w-[74px]"
-        aria-label="Settings"
+        aria-label={translate("Settings")}
       >
-        <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+        <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
       </button>
 
       {showSettingsModal && (

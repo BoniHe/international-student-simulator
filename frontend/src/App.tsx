@@ -1,3 +1,5 @@
+import { useLanguage } from './i18n/locale'
+import { DeviceShell } from './mobile/layout'
 import { useEffect, useRef } from 'react'
 import { createBrowserRouter, RouterProvider, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
@@ -95,11 +97,12 @@ if (!googleClientId) {
 }
 
 export default function App() {
+  useLanguage()
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <MusicProvider>
         <AuthRestore />
-        <RouterProvider router={router} />
+        <DeviceShell><RouterProvider router={router} /></DeviceShell>
       </MusicProvider>
     </GoogleOAuthProvider>
   )

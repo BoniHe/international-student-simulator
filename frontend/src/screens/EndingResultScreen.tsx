@@ -1,3 +1,6 @@
+import { useCompactLayout } from '../mobile/useCompactLayout'
+import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
+import { MobileFrame, MobileStats } from '../mobile/layout'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
@@ -69,6 +72,8 @@ const tapBtnFilter = 'drop-shadow(0 2px 6px rgba(40,20,5,0.4)) brightness(0.9)'
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export function EndingResultScreen() {
+  useLanguage()
+  const compact = useCompactLayout()
   const navigate           = useNavigate()
   const location          = useLocation()
   const dispatch          = useDispatch<AppDispatch>()
@@ -116,7 +121,7 @@ export function EndingResultScreen() {
   )
 
   // Typewriter effect for description text
-  const descText = ending.description
+  const descText = translate(ending.description)
   useEffect(() => {
     if (descFullyRevealed) {
       setRevealedLen(descText.length)
@@ -193,6 +198,13 @@ export function EndingResultScreen() {
     return () => { el.remove() }
   }, [])
 
+  if (compact) return <MobileFrame title={translate("ENDING")} onSettings={() => setShowSettingsModal(true)}>
+    <section className="mobile-ending"><div><h2>{translate(ending.title)}</h2><p>{translate(ending.description)}</p><MobileStats {...snapshot} /><p>{translate("Score: ")}{translate(score)} / 100</p></div>
+    <nav><button type="button" onClick={() => setShowRankingsModal(true)}>{translate("Ranking List")}</button><button type="button" onClick={() => navigate('/endings')}>{translate("Ending Collection")}</button>{visibleCategories.map(cat => <button type="button" key={cat} onClick={() => setSelectedCategory(cat)}>{translate(cat)}{translate(" Achievements")}</button>)}<button type="button" onClick={() => navigate('/')}>{translate("Replay")}</button></nav></section>
+    {showRankingsModal && <RankingListModal onClose={() => setShowRankingsModal(false)} />}
+    {selectedCategory && <AchievementCategoryModal category={selectedCategory} earnedKeys={earnedAchievements} onClose={() => setSelectedCategory(null)} />}
+    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
+  </MobileFrame>
   // Shared spring ease
   const spring = { type: 'spring' as const, stiffness: 300, damping: 20 }
 
@@ -220,9 +232,7 @@ export function EndingResultScreen() {
                 initial={{ opacity: 0, x: -8, scaleY: 1.2 }}
                 animate={{ opacity: 1, x: 0, scaleY: 1.2 }}
                 transition={{ duration: 0.5, delay: 0.1, ...spring }}
-              >
-                ENDING
-              </motion.span>
+              >{translate("ENDING")}</motion.span>
               {/* Wave 2: subtitle */}
               <motion.span
                 className="pl-[0.3vw] text-[2.8vw] font-bold text-[#4a3120] leading-none whitespace-nowrap tracking-wide"
@@ -231,7 +241,7 @@ export function EndingResultScreen() {
                 animate={{ opacity: 1, x: 0, scaleY: 1.1 }}
                 transition={{ duration: 0.5, delay: 0.4, ...spring }}
               >
-                {ending.title}
+                {translate(ending.title)}
               </motion.span>
             </div>
             {/* Wave 3: divider */}
@@ -256,7 +266,7 @@ export function EndingResultScreen() {
                 if (!descFullyRevealed) setDescFullyRevealed(true)
               }}
             >
-              {descFullyRevealed ? descText : descText.slice(0, revealedLen)}
+              {translate(descFullyRevealed ? descText : descText.slice(0, revealedLen))}
               {!descFullyRevealed && revealedLen < descText.length && (
                 <span className="animate-pulse text-[#ae7437]">|</span>
               )}
@@ -276,10 +286,10 @@ export function EndingResultScreen() {
                   key={cat}
                   className="p-0 cursor-pointer btn-filter hover:scale-105 active:scale-95"
                   onClick={() => setSelectedCategory(cat)}
-                  aria-label={`${cat} Achievements`}
+                  aria-label={translate(`${cat} Achievements`)}
                   style={{ filter: baseBtnFilter }}
                 >
-                  <img
+                  <LocalizedImage
                     src={CATEGORY_BUTTONS[cat].src}
                     alt={CATEGORY_BUTTONS[cat].label}
                     className="h-[min(18vh,22vw)] md:h-[min(20vh,16vw)] w-auto block"
@@ -295,13 +305,13 @@ export function EndingResultScreen() {
         <motion.button
           className="absolute top-[4.5vh] right-[9vw] p-0 cursor-pointer btn-filter hover:scale-105 active:scale-95"
           onClick={() => setShowRankingsModal(true)}
-          aria-label="Ranking List"
+          aria-label={translate("Ranking List")}
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.8, ...spring }}
           style={{ filter: baseBtnFilter }}
         >
-          <img src={rankingListBanner} alt="Ranking List" className="h-[min(26vw,34vh)] block" />
+          <LocalizedImage src={rankingListBanner} alt="Ranking List" className="h-[min(26vw,34vh)] block" />
         </motion.button>
       </div>
 
@@ -309,35 +319,35 @@ export function EndingResultScreen() {
       <motion.button
         className="absolute top-[3vh] left-[2vw] z-30 p-0 cursor-pointer btn-filter hover:scale-105 active:scale-95"
         onClick={() => navigate('/')}
-        aria-label="Back to Home"
+        aria-label={translate("Back to Home")}
         initial={{ opacity: 0, x: -16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.1, ...spring }}
       >
-        <img src={backHomeBtnImg} alt="Back to Home" className="h-[min(10vh,8vw)] w-auto block" />
+        <LocalizedImage src={backHomeBtnImg} alt="Back to Home" className="h-[min(10vh,8vw)] w-auto block" />
       </motion.button>
 
       <motion.button
         className="absolute top-[1.5vh] right-[2vw] z-30 p-0 cursor-pointer btn-filter hover:scale-105 active:scale-95"
         onClick={() => navigate('/endings')}
-        aria-label="Ending Collection"
+        aria-label={translate("Ending Collection")}
         initial={{ opacity: 0, x: 16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.8, ...spring }}
       >
-        <img src={endingCollectBtnImg} alt="Ending Collection" className="h-[min(12vh,10vw)] w-auto block" />
+        <LocalizedImage src={endingCollectBtnImg} alt="Ending Collection" className="h-[min(12vh,10vw)] w-auto block" />
       </motion.button>
 
       {/* Replay — bottom-center */}
       <motion.button
         className="absolute bottom-[4vh] left-1/2 -translate-x-1/2 z-30 p-0 cursor-pointer btn-filter hover:scale-105 active:scale-95"
         onClick={() => navigate('/')}
-        aria-label="Replay"
+        aria-label={translate("Replay")}
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.8, ...spring }}
       >
-        <img src={endingReplayButton} alt="Replay" className="h-[min(12vh,10vw)] w-auto block" />
+        <LocalizedImage src={endingReplayButton} alt="Replay" className="h-[min(12vh,10vw)] w-auto block" />
       </motion.button>
 
       {/* Settings — bottom-right */}
@@ -345,9 +355,9 @@ export function EndingResultScreen() {
         type="button"
         onClick={() => setShowSettingsModal(true)}
         className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95 sm:w-[74px]"
-        aria-label="Settings"
+        aria-label={translate("Settings")}
       >
-        <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+        <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
       </button>
 
       {/* ── Rankings modal ────────────────────────────────────────────────── */}

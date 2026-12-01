@@ -1,3 +1,4 @@
+import { translate, useLanguage } from '../../i18n/locale'
 import { getAttributeLevel, type AttributeLevel } from '../../utils/level'
 import { BrainIcon, HeartIcon, MoneyIcon } from './AttributeIcons'
 
@@ -34,6 +35,7 @@ export function AttributeStat({
   variant = 'card',
   hideValue = false,
 }: AttributeStatProps) {
+  useLanguage()
   const { label, Icon, accent } = META[kind]
   const level = getAttributeLevel(value)
 
@@ -44,7 +46,7 @@ export function AttributeStat({
           <Icon />
         </span>
         <span>
-          {label}: <span className={`font-bold ${LEVEL_TONE[level]}`}>{level}</span>
+          {translate(label)}: <span className={`font-bold ${LEVEL_TONE[level]}`}>{translate(level)}</span>
         </span>
       </div>
     )
@@ -56,11 +58,11 @@ export function AttributeStat({
         <Icon className="h-7 w-7" />
       </span>
       <span className="font-serif text-xs uppercase tracking-wider text-desk-mid">
-        {label}
+        {translate(label)}
       </span>
-      <span className={`font-serif text-lg font-bold ${LEVEL_TONE[level]}`}>{level}</span>
+      <span className={`font-serif text-lg font-bold ${LEVEL_TONE[level]}`}>{translate(level)}</span>
       {hideValue ? null : (
-        <span className="font-mono text-xs text-desk-dark/70">{value}/10</span>
+        <span className="font-mono text-xs text-desk-dark/70">{translate(value)}/10</span>
       )}
     </div>
   )

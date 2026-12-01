@@ -1,3 +1,4 @@
+import { useLanguage, LocalizedImage } from '../../i18n/locale'
 import { Category, CATEGORIES } from './types'
 import {
   taskChoiceBg,
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function CategoryPanel({ active, onSelect }: Props) {
+  useLanguage()
   return (
     <div
       className="flex shrink-0 flex-col gap-3 pt-4 px-0"
@@ -44,7 +46,7 @@ export function CategoryPanel({ active, onSelect }: Props) {
             className="shrink-0 active:scale-95"
             style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', width: isActive ? '200px' : '180px', height: isActive ? '75px' : '68px', transition: 'width 0.3s ease, height 0.3s ease' }}
           >
-            <img
+            <LocalizedImage
               src={isActive ? imgs.active : imgs.normal}
               alt={cat}
               style={{ width: isActive ? '220px' : '200px', height: isActive ? '75px' : '68px', objectFit: 'contain', objectPosition: 'center', display: 'block', transition: 'width 0.3s ease, height 0.3s ease' }}

@@ -1,3 +1,4 @@
+import { translate, useLanguage } from '../../i18n/locale'
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 
@@ -14,6 +15,7 @@ export function showToast(message: string) {
 }
 
 export function ToastContainer() {
+  useLanguage()
   const [toast, setToast] = useState<(ToastEvent & { id: number }) | null>(null)
 
   const handleToast = useCallback((e: ToastEvent & { id: number }) => {
@@ -44,7 +46,7 @@ export function ToastContainer() {
           className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[9999] rounded-lg bg-desk-dark px-6 py-3 shadow-xl"
         >
           <p className="font-serif text-sm font-bold text-btn-text">
-            {toast.message}
+            {translate(toast.message)}
           </p>
         </motion.div>
       )}

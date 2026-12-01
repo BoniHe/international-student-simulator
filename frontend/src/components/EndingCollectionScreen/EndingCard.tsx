@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import {
   endingCardFrame,
   endingCardLockedFrame,
@@ -28,6 +29,7 @@ const endingImageMap: Record<string, string> = {
   'ending-speedrun-early-retirement.png': endingSpeedrunEarlyRetirement,
 }
 export function EndingCard({ ending, isCurrent = false }: EndingCardProps) {
+  useLanguage()
   const isUnlocked = ending.status === 'Unlocked'
   const frameImage = isUnlocked ? endingCardFrame : endingCardLockedFrame
   const endingImage = ending.image ? endingImageMap[ending.image] : undefined
@@ -38,7 +40,7 @@ export function EndingCard({ ending, isCurrent = false }: EndingCardProps) {
         isCurrent ? 'drop-shadow-[0_0_18px_rgba(255,228,150,0.85)]' : ''
       }`}
     >
-      <img
+      <LocalizedImage
         src={frameImage}
         alt=""
         className="absolute inset-0 h-full w-full object-fill drop-shadow-[0_8px_12px_rgba(83,45,18,0.22)]"
@@ -49,12 +51,12 @@ export function EndingCard({ ending, isCurrent = false }: EndingCardProps) {
           isUnlocked ? 'bg-[#78944a] text-[#fff5d4]' : 'bg-[#9a6b3a] text-[#fff5d4]'
         }`}
       >
-        {isUnlocked ? '★' : '🔒'}
+        {translate(isUnlocked ? '★' : '🔒')}
       </div>
 
       <div className="absolute left-[43px] top-[33px] h-[156px] w-[206px] overflow-hidden rounded-[10px] border border-[#d6b27c] bg-[#f5e2bd]">
         {ending.image ? (
-      <img
+      <LocalizedImage
         src={endingImage}
         alt={ending.title}
         className={`h-full w-full object-cover ${
@@ -67,13 +69,13 @@ export function EndingCard({ ending, isCurrent = false }: EndingCardProps) {
             isUnlocked ? 'bg-[#f7e8c7] text-[#8a5a32]' : 'bg-[#8b8071]/45 text-[#4f4439]'
           }`}
         >
-          {isUnlocked ? 'Put Ending Image Here' : 'Locked Ending Image'}
+          {translate(isUnlocked ? 'Put Ending Image Here' : 'Locked Ending Image')}
         </div>
         )}
       </div>
 
       <h3 className="absolute left-[50px] top-[190px] flex h-[60px] w-[188px] items-center justify-center text-center text-[15px] font-bold leading-[1.05] text-[#5a3218]">
-        {ending.title}
+        {translate(ending.title)}
       </h3>
 
       <div
@@ -81,7 +83,7 @@ export function EndingCard({ ending, isCurrent = false }: EndingCardProps) {
           isUnlocked ? 'text-[#526b37]' : 'text-[#6b4427]'
         }`}
       >
-        {isCurrent ? 'Current Ending' : ending.status}
+        {translate(isCurrent ? 'Current Ending' : ending.status)}
       </div>
     </article>
   )

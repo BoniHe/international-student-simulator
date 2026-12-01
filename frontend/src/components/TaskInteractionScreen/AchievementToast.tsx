@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { fetchAchievements, getAchievementByKey } from '../../api/achievements'
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function AchievementToast({ achievementKey, onDismiss }: Props) {
+  useLanguage()
   const [title, setTitle] = useState<string | null>(null)
   const [icon, setIcon] = useState<string>(popCrown)
 
@@ -65,7 +67,7 @@ export function AchievementToast({ achievementKey, onDismiss }: Props) {
           className="pointer-events-none fixed bottom-8 right-8 z-[9999] w-72"
         >
           <div className="relative cursor-pointer pointer-events-auto" onClick={onDismiss}>
-            <img
+            <LocalizedImage
               src={icon}
               alt={label}
               className="w-full drop-shadow-xl"
@@ -74,7 +76,7 @@ export function AchievementToast({ achievementKey, onDismiss }: Props) {
             <div className="absolute inset-0">
               <div className="absolute left-[49%] right-0 top-1/2 flex flex-col gap-0.5 pr-4">
                 <p className="font-serif text-[13px] font-bold leading-tight text-[#5a3010]">
-                  {label}
+                  {translate(label)}
                 </p>
               </div>
             </div>

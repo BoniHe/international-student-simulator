@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { motion } from 'motion/react'
 import { availableTasks, taskChoiceBg } from '../MonthlyTaskSelection/images'
 import type { ChoiceOption, TaskInteractionContent } from './types'
@@ -21,6 +22,7 @@ export function TaskChoicePanel({
   onChoice,
   onNext,
 }: Props) {
+  useLanguage()
   const isRandomEvent = !!currentTask.isRandomEvent
   const isLivingExpenses = currentTask.taskId === 'living-expenses'
   const showNext = isRandomEvent || selectedOption !== null
@@ -36,19 +38,18 @@ export function TaskChoicePanel({
     >
       <div className="flex h-[24px] items-center justify-between font-serif text-sm font-bold text-desk-mid">
         <span>
-          {isLivingExpenses
+          {translate(isLivingExpenses
             ? 'Living Allowance'
             : isRandomEvent
               ? 'Random Event'
-              : currentTask.category}
+              : currentTask.category)}
         </span>
-        <span>
-          Task {taskIndex + 1}/{totalTasks}
+        <span>{translate("Task ")}{translate(taskIndex + 1)}/{translate(totalTasks)}
         </span>
       </div>
 
       <h1 className="mt-3 flex min-h-[60px] items-start font-serif text-[28px] font-bold leading-[1.2] text-desk-dark">
-        {currentTask.title}
+        {translate(currentTask.title)}
       </h1>
 
       {isLivingExpenses ? (() => {
@@ -59,7 +60,7 @@ export function TaskChoicePanel({
         return (
           <div className="mt-2 flex flex-1 flex-col">
             <p className="font-serif text-[15px] italic leading-[1.55] text-[#5d4935]">
-              {allowanceText}
+              {translate(allowanceText)}
             </p>
             <motion.div
               initial={{ opacity: 0, filter: 'blur(6px)' }}
@@ -68,17 +69,17 @@ export function TaskChoicePanel({
               className="my-auto flex flex-col items-center gap-2 text-center"
             >
               <p className="font-serif text-[17px] italic leading-[1.7] text-[#6b4226]">
-                {quoteLine}
+                {translate(quoteLine)}
               </p>
               <p className="font-serif text-[14px] italic text-[#6b4226]">
-                — {quoteAuthor}
+                — {translate(quoteAuthor)}
               </p>
             </motion.div>
           </div>
         )
       })() : (
         <p className="mt-2 flex-1 overflow-hidden font-serif text-[15px] italic leading-[1.55] text-[#5d4935]">
-          {selectedOption ? selectedOption.resultText : currentTask.description}
+          {translate(selectedOption ? selectedOption.resultText : currentTask.description)}
         </p>
       )}
 
@@ -98,7 +99,7 @@ export function TaskChoicePanel({
                 visibility: selectedOption ? 'hidden' : 'visible',
               }}
             >
-              <img
+              <LocalizedImage
                 src={availableTasks}
                 alt=""
                 aria-hidden="true"
@@ -106,7 +107,7 @@ export function TaskChoicePanel({
                 style={{ objectFit: 'fill' }}
               />
               <span className="relative flex h-full items-center px-7 font-serif text-[17px] font-bold leading-snug text-desk-dark">
-                {option.text}
+                {translate(option.text)}
               </span>
             </button>
           ))}
@@ -117,7 +118,7 @@ export function TaskChoicePanel({
           className="relative mt-1 h-[50px] w-full cursor-pointer transition hover:scale-[1.01] active:scale-[0.985]"
           style={{ background: 'none', border: 'none', padding: 0, visibility: showNext ? 'visible' : 'hidden' }}
         >
-          <img
+          <LocalizedImage
             src={availableTasks}
             alt=""
             aria-hidden="true"
@@ -125,7 +126,7 @@ export function TaskChoicePanel({
             style={{ objectFit: 'fill' }}
           />
           <span className="relative flex h-full items-center justify-center font-serif text-lg font-bold text-desk-dark">
-            {isLastTask ? 'View Summary' : 'Next Task'}
+            {translate(isLastTask ? 'View Summary' : 'Next Task')}
           </span>
         </button>
       </div>

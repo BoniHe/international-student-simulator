@@ -1,3 +1,6 @@
+import { useCompactLayout } from '../mobile/useCompactLayout'
+import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
+import { MobileFrame } from '../mobile/layout'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
@@ -34,6 +37,8 @@ type UserAchievementsResponse = {
 const FALLBACK_ACHIEVEMENT_TOTAL = 32
 
 export function EndingCollectionScreen() {
+  useLanguage()
+  const compact = useCompactLayout()
   const navigate = useNavigate()
   const { scale: stageScale } = useResponsiveStageScale()
   const reduxEarnedAchievements = useSelector((s: RootState) => s.game.earnedAchievements)
@@ -170,7 +175,7 @@ export function EndingCollectionScreen() {
   if (loading) {
     return (
       <StatusStateView
-        title="Loading ending collection..."
+        title={translate("Loading ending collection...")}
         description="Connecting to backend server."
       />
     )
@@ -179,29 +184,31 @@ export function EndingCollectionScreen() {
   if (error) {
     return (
       <StatusStateView
-        title="Failed to load data"
+        title={translate("Failed to load data")}
         description={error}
         extra={
           <>
-            <p className="mt-3 text-[14px] leading-[1.6] text-[#7a5030]">
-              Please make sure your backend is running and reachable at the configured API URL:
-              <br />
-              <span className="font-bold">/api/endings</span>
+            <p className="mt-3 text-[14px] leading-[1.6] text-[#7a5030]">{translate("Please make sure your backend is running and reachable at the configured API URL:")}<br />
+              <span className="font-bold">{translate("/api/endings")}</span>
             </p>
 
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="mt-5 rounded-full border-2 border-[#8a5a32] bg-[#d9b16f] px-6 py-2 text-[14px] font-bold text-[#5c3318] transition hover:scale-105 active:scale-95 cursor-pointer"
-            >
-              Try Again
-            </button>
+            >{translate("Try Again")}</button>
           </>
         }
       />
     )
   }
 
+  if (compact) return <MobileFrame title={translate("Ending Collection")} onSettings={() => setShowSettingsModal(true)} actions={<button type="button" onClick={() => setShowAchievements(true)}>{translate("View Achievements")}</button>}>
+    <p className="mobile-collection-progress">{translate("Unlocked ")}{translate(unlockedCount)} / {translate(endings.length)}{translate(" · Achievements Collected ")}{translate(earnedAchievementKeys.length)} / {translate(achievementTotal)}</p>
+    <div className="mobile-endings">{endings.map(ending => <article key={ending.endingId}><span>{translate(ending.status)}</span><h2>{translate(ending.title)}</h2>{ending.status === 'Unlocked' && <p>{translate(ending.description)}</p>}</article>)}</div>
+    {showAchievements && <AchievementModal earnedKeys={earnedAchievementKeys} onClose={() => setShowAchievements(false)} />}
+    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
+  </MobileFrame>
   return (
     <main className="h-svh w-full touch-pan-y overflow-y-auto overflow-x-hidden overscroll-y-none bg-[#4b2f1e] font-serif text-[#5a3218] [scrollbar-gutter:stable] [-webkit-overflow-scrolling:auto]">
       {/*
@@ -240,14 +247,14 @@ export function EndingCollectionScreen() {
             type="button"
             onClick={handleBackToResult}
             className="absolute left-[100px] top-[10px] z-30 w-[210px] cursor-pointer"
-            aria-label="Back to Ending Result"
+            aria-label={translate("Back to Ending Result")}
           >
-            <img src={buttonBack} alt="Back to Ending Result" className="w-full" />
+            <LocalizedImage src={buttonBack} alt="Back to Ending Result" className="w-full" />
           </button>
 
           {/* Title Banner */}
           <div className="absolute left-1/2 top-[40px] z-20 w-[850px] -translate-x-1/2">
-            <img
+            <LocalizedImage
               src={endingTitleBanner}
               alt="Ending Collection"
               className="w-full object-contain drop-shadow-[0_8px_14px_rgba(72,41,17,0.22)]"
@@ -279,20 +286,16 @@ export function EndingCollectionScreen() {
           </section>
 
           {/* Bottom Message */}
-          <div className="absolute bottom-[-10px] left-1/2 z-20 w-[560px] -translate-x-1/2 rounded-[14px] border border-[#c89b61] bg-[#f2dfb5]/90 px-10 py-4 text-center text-[19px] italic leading-[1.35] text-[#7b5433] shadow-sm">
-            Not every ending is a failure.
-            <br />
-            Some are just a different kind of success.
-          </div>
+          <div className="absolute bottom-[-10px] left-1/2 z-20 w-[560px] -translate-x-1/2 rounded-[14px] border border-[#c89b61] bg-[#f2dfb5]/90 px-10 py-4 text-center text-[19px] italic leading-[1.35] text-[#7b5433] shadow-sm">{translate("Not every ending is a failure.")}<br />{translate("Some are just a different kind of success.")}</div>
 
           {/* Replay Journey */}
           <button
             type="button"
             onClick={() => navigate('/characters')}
             className="absolute bottom-[20px] right-[230px] z-30 w-[200px] cursor-pointer"
-            aria-label="Replay Journey"
+            aria-label={translate("Replay Journey")}
           >
-            <img src={endingReplayButton} alt="Replay Journey" className="w-full" />
+            <LocalizedImage src={endingReplayButton} alt="Replay Journey" className="w-full" />
           </button>
         </div>
       </div>
@@ -308,9 +311,9 @@ export function EndingCollectionScreen() {
         type="button"
         onClick={() => setShowSettingsModal(true)}
         className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95 sm:w-[74px] cursor-pointer"
-        aria-label="Settings"
+        aria-label={translate("Settings")}
       >
-        <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+        <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
       </button>
 
       {showSettingsModal && (

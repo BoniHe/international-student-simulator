@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { motion, AnimatePresence } from 'motion/react'
 import { getLevel } from './types'
 import { statusBar } from './images'
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function AttributeBar({ intelligence, health, wealth }: Props) {
+  useLanguage()
   const attrs = [
     { label: 'Intelligence', value: intelligence, centerOffset: -180 },
     { label: 'Health', value: health, centerOffset: 55 },
@@ -19,7 +21,7 @@ export function AttributeBar({ intelligence, health, wealth }: Props) {
 
   return (
     <div className="relative w-full shrink-0" style={{ height: 74, margin: '10px 0 10px' }}>
-      <img
+      <LocalizedImage
         src={statusBar}
         alt=""
         aria-hidden
@@ -38,7 +40,7 @@ export function AttributeBar({ intelligence, health, wealth }: Props) {
             }}
           >
             <span>
-              {label}:{' '}
+              {translate(label)}:{translate(' ')}
               <AnimatePresence mode="wait">
                 <motion.span
                   key={getLevel(value)}
@@ -48,7 +50,7 @@ export function AttributeBar({ intelligence, health, wealth }: Props) {
                   transition={{ duration: 0.2 }}
                   className="font-bold"
                 >
-                  {getLevel(value)}
+                  {translate(getLevel(value))}
                 </motion.span>
               </AnimatePresence>
             </span>

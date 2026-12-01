@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { motion } from 'motion/react'
 import { type Task } from './types'
 import { availableTasks } from './images'
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function TaskCard({ task, selected, onToggle }: Props) {
+  useLanguage()
   return (
     <motion.button
       layout
@@ -33,13 +35,13 @@ export function TaskCard({ task, selected, onToggle }: Props) {
     >
       {/* Left icon */}
       <div className="flex shrink-0 items-center justify-center p-2" style={{ width: 190, height: 110 }}>
-        <img src={task.illustration} alt="" className="h-full w-full object-contain" />
+        <LocalizedImage src={task.illustration} alt="" className="h-full w-full object-contain" />
       </div>
 
       {/* Title */}
       <div className="flex flex-1 flex-col justify-center px-3 py-2 pr-6">
         <p className="font-serif text-sm font-semibold leading-snug text-desk-dark">
-          {task.name}
+          {translate(task.name)}
         </p>
       </div>
 

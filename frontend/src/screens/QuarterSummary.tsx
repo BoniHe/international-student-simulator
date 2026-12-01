@@ -1,3 +1,6 @@
+import { useCompactLayout } from '../mobile/useCompactLayout'
+import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
+import { MobileFrame } from '../mobile/layout'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
@@ -40,6 +43,8 @@ interface QuarterlySummaryProps {
 }
 
 export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
+  useLanguage()
+  const compact = useCompactLayout()
   const navigate = useNavigate()
   const location = useLocation()
   const routeSummary = location.state as QuarterlySummaryProps | null
@@ -102,6 +107,11 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
 
   const duration = 0.5 // default duration for animations
 
+  if (compact) return <MobileFrame title={translate("Summary Title")} onSettings={() => setShowSettingsModal(true)}>
+    <section className="mobile-summary"><div><h2>{translate(quarterName)}</h2><p>{translate("Tasks completed: ")}{translate(tasksCompleted)} / {translate(totalTasks)}</p><p>{translate(quartersRemaining > 0 ? `Graduation in ${quartersRemaining} quarters` : 'Graduation Assessment Time!')}</p><button type="button" className="mobile-primary" onClick={() => navigate('/next-quarter')}>{translate(quartersRemaining === 0 ? 'View Ending' : 'Next Quarter')}</button></div>
+    <div className="mobile-summary-stats">{stats.map(stat => <div key={stat.label}><span>{translate(stat.label)}</span><strong>{translate(stat.value)}</strong><span>{translate(stat.delta >= 0 ? '+' : '')}{translate(stat.delta)}</span></div>)}</div></section>
+    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
+  </MobileFrame>
   return (
     <main
       className="relative flex h-dvh w-full items-center justify-center overflow-hidden font-serif text-[#5a3218]"
@@ -143,7 +153,7 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
               transition={{ ease: 'easeInOut', delay: duration, duration: duration }}
               className="pt-[4px] w-[840px] mx-auto"
             >
-              <img src={quarterTitle} alt="Summary Title" className="w-full drop-shadow-lg" />
+              <LocalizedImage src={quarterTitle} alt="Summary Title" className="w-full drop-shadow-lg" />
             </motion.div>
 
             {/* Summary Content Board */}
@@ -169,7 +179,7 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
                       transition={{ ease: 'easeInOut', delay: 3 * duration, duration: duration }}
                       className="mt-[48px] ml-[10px] text-[74px] font-black text-[#4b3116]"
                     >
-                      {`Q${quarterIndex}`}
+                      {translate(`Q${quarterIndex}`)}
                     </motion.div>
                   </motion.div>
                 </div>
@@ -184,7 +194,7 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
                       className="mt-[6px]"
                     >
                       <span className="text-4xl font-bold text-[#5c3318] leading-[54px]">
-                        {quarterName}
+                        {translate(quarterName)}
                       </span>
                     </motion.div>
 
@@ -195,7 +205,7 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
                     >
                       <span className="text-4xl font-bold text-[#5c3318] leading-[54px]">
                         {quartersRemaining > 0 ? (
-                          <>Graduation in <span className="font-black">{quartersRemaining}</span> Quarters</>
+                          <>{translate("Graduation in ")}<span className="font-black">{translate(quartersRemaining)}</span>{translate(" Quarters")}</>
                         ) : 'Graduation Assessment Time!'}
                       </span>
                     </motion.div>
@@ -204,17 +214,16 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
                       animate={{ x: 0, opacity: 1 }}
                       transition={{ ease: 'easeInOut', delay: 6 * duration, duration: duration }}
                     >
-                      <span className="text-4xl font-bold text-[#5c3318] leading-[54px]">
-                        Tasks completed:{' '}
+                      <span className="text-4xl font-bold text-[#5c3318] leading-[54px]">{translate("Tasks completed:")}{translate(' ')}
                         <span className="font-black text-[#5c3318]">
                           <CountUp
                             from={0}
                             to={tasksCompleted}
                             delay={6 * duration}
                             duration={duration}
-                          ></CountUp>{' '}
-                          / {totalTasks}
-                        </span>{' '}
+                          ></CountUp>{translate(' ')}
+                          / {translate(totalTasks)}
+                        </span>{translate(' ')}
                       </span>
                     </motion.div>
                     {stats.map((stat, index) => (
@@ -241,7 +250,7 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
                               backgroundImage: `url(${statusIcons[index]})`,
                             }}
                           ></motion.div>
-                          <div>{stat.label}</div>
+                          <div>{translate(stat.label)}</div>
                         </motion.div>
                         <div className="flex items-center gap-6">
                           <motion.span
@@ -315,7 +324,7 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
                 onClick={() => navigate('/next-quarter')}
                 className="w-[540px] h-[115px] cursor-pointer"
               >
-                <img src={quartersRemaining === 0 ? viewEndingBtn : nextBtn} alt={quartersRemaining === 0 ? 'View Ending' : 'Next Quarter'} className="w-full" />
+                <LocalizedImage src={quartersRemaining === 0 ? viewEndingBtn : nextBtn} alt={quartersRemaining === 0 ? 'View Ending' : 'Next Quarter'} className="w-full" />
               </motion.button>
             </motion.div>
           </motion.div>
@@ -326,9 +335,9 @@ export function QuarterlySummary({ ...initialProps }: QuarterlySummaryProps) {
         type="button"
         onClick={() => setShowSettingsModal(true)}
         className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95 sm:w-[74px]"
-        aria-label="Settings"
+        aria-label={translate("Settings")}
       >
-        <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+        <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
       </button>
 
       {showSettingsModal && (

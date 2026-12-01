@@ -1,3 +1,4 @@
+import { translate, useLanguage } from '../../i18n/locale'
 import { AttributeLevel } from './constants'
 
 function getAttributeLevel(value: number): AttributeLevel {
@@ -21,6 +22,7 @@ export function AttributeRow({
   value: number
   mobile?: boolean
 }) {
+  useLanguage()
   const level = getAttributeLevel(value)
 
   return (
@@ -34,7 +36,7 @@ export function AttributeRow({
           mobile ? 'w-[125px] text-[11px]' : 'w-[135px] text-[13px]'
         }`}
       >
-        {label}
+        {translate(label)}
       </span>
 
       <span
@@ -42,7 +44,7 @@ export function AttributeRow({
           level,
         )} ${mobile ? 'h-[27px] w-[88px] text-[11px]' : 'h-[29px] w-[96px] text-[12px]'}`}
       >
-        {level}
+        {translate(level)}
       </span>
     </div>
   )

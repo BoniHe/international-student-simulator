@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { motion, AnimatePresence } from 'motion/react'
 import { type Task } from './types'
 import { selectedTasks as selectedTaskBg, availableTasks } from './images'
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function SelectedSlot({ task, onRemove, placeholder = '— Pending —' }: Props) {
+  useLanguage()
   const baseStyle = {
     height: '68px',
     backgroundImage: `url(${task ? availableTasks : selectedTaskBg})`,
@@ -26,7 +28,7 @@ export function SelectedSlot({ task, onRemove, placeholder = '— Pending —' }
         onClick={onRemove}
         className="flex w-full items-center rounded transition-all duration-200 cursor-pointer hover:brightness-95 active:scale-[0.98]"
         style={baseStyle}
-        aria-label={`Remove ${task.name}`}
+        aria-label={translate(`Remove ${task.name}`)}
       >
         <AnimatePresence mode="popLayout">
           <motion.div
@@ -36,14 +38,14 @@ export function SelectedSlot({ task, onRemove, placeholder = '— Pending —' }
             transition={{ type: 'spring', stiffness: 350, damping: 32 }}
             exit={{ opacity: 0, scale: 0.9 }}
           >
-            <img
+            <LocalizedImage
               src={task.illustration}
               alt=""
               className="shrink-0 object-contain"
               style={{ width: 72, height: 72 }}
             />
             <p className="flex-1 font-serif text-xs font-bold leading-snug text-desk-dark text-left">
-              {task.name}
+              {translate(task.name)}
             </p>
             <span className="shrink-0 text-sm font-bold text-desk-dark/50">×</span>
           </motion.div>
@@ -65,7 +67,7 @@ export function SelectedSlot({ task, onRemove, placeholder = '— Pending —' }
           className="w-full text-center font-serif text-xs font-bold leading-2xl text-desk-dark"
         >
           {placeholder === 'Random Task' && <span className="text-2xl">🎲 </span>}
-          {placeholder}
+          {translate(placeholder)}
         </motion.p>
       </AnimatePresence>
     </div>

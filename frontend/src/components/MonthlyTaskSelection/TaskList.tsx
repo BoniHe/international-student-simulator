@@ -1,3 +1,4 @@
+import { translate, useLanguage } from '../../i18n/locale'
 import { AnimatePresence, motion } from 'motion/react'
 import { type Category, type Task } from './types'
 import { TaskCard } from './TaskCard'
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function TaskList({ activeCategory, tasks, selectedIds, onToggle, loading }: Props) {
+  useLanguage()
   return (
     <div
       className="flex shrink-0 flex-col overflow-hidden"
@@ -26,7 +28,7 @@ export function TaskList({ activeCategory, tasks, selectedIds, onToggle, loading
     >
       {/* Title */}
       <div className="shrink-0 flex items-center justify-center" style={{ padding: '30px 0 12px 0' }}>
-        <p className="font-serif font-bold text-desk-dark">Available Tasks</p>
+        <p className="font-serif font-bold text-desk-dark">{translate("Available Tasks")}</p>
       </div>
 
       {/* Task cards */}
@@ -40,7 +42,7 @@ export function TaskList({ activeCategory, tasks, selectedIds, onToggle, loading
       >
         {loading ? (
           <div className="flex h-full items-center justify-center">
-            <p className="font-serif text-sm text-desk-mid animate-pulse">Loading tasks…</p>
+            <p className="font-serif text-sm text-desk-mid animate-pulse">{translate("Loading tasks…")}</p>
           </div>
         ) : (
           <AnimatePresence mode="wait">

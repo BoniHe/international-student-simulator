@@ -1,3 +1,4 @@
+import { translate, useLanguage } from '../../i18n/locale'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface NotebookPanelProps {
@@ -20,6 +21,7 @@ export function NotebookPanel({
   className = '',
   children,
 }: NotebookPanelProps) {
+  useLanguage()
   const ref = useRef<HTMLDivElement>(null)
   const spiralCount = useSpiralCount(ref)
 
@@ -47,7 +49,7 @@ export function NotebookPanel({
           ))}
         </div>
       ) : null}
-      {children}
+      {translate(children)}
     </div>
   )
 }

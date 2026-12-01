@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { BrainIcon, HeartIcon, MoneyIcon } from '../MonthlyTaskSelection/Icons'
 import { statusBar } from '../MonthlyTaskSelection/images'
 import { attributeLabels } from './constants'
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function AttributeStatusBar({ stats }: Props) {
+  useLanguage()
   const attrs = [
     {
       key: 'intelligence' as const,
@@ -26,7 +28,7 @@ export function AttributeStatusBar({ stats }: Props) {
 
   return (
     <div className="relative mx-auto mt-[26px] h-[74px] w-[calc(100%-52px)] max-w-[1366px] shrink-0">
-      <img
+      <LocalizedImage
         src={statusBar}
         alt=""
         aria-hidden="true"
@@ -35,9 +37,9 @@ export function AttributeStatusBar({ stats }: Props) {
       <div className="relative flex h-full items-center justify-center gap-10 font-serif text-sm text-desk-dark">
         {attrs.map(({ key, icon }) => (
           <div key={key} className="flex items-center gap-2 whitespace-nowrap">
-            {icon}
+            {translate(icon)}
             <span>
-              {attributeLabels[key]}: <span className="font-bold">{levelText(stats[key])}</span>
+              {translate(attributeLabels[key])}: <span className="font-bold">{translate(levelText(stats[key]))}</span>
             </span>
           </div>
         ))}

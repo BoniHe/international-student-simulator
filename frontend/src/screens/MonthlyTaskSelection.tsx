@@ -1,3 +1,6 @@
+import { useCompactLayout } from '../mobile/useCompactLayout'
+import { translate, useLanguage, LocalizedImage } from '../i18n/locale'
+import { MobileFrame, MobileStats } from '../mobile/layout'
 import { useState, useEffect } from 'react'
 import { AnimatePresence, motion, LayoutGroup } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
@@ -24,6 +27,8 @@ import { useMusicContext } from '../contexts/MusicContext'
 import settingImg from '../assets/CommonImage/setting.png'
 
 export function MonthlyTaskSelection() {
+  useLanguage()
+  const compact = useCompactLayout()
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const quarter = useSelector((s: RootState) => s.game.currentQuarter) as 1 | 2 | 3 | 4
@@ -108,6 +113,20 @@ export function MonthlyTaskSelection() {
     navigate('/task-interaction')
   }
 
+  if (compact) return <MobileFrame title={translate(`Quarter ${quarter}`)} onSettings={() => setShowSettingsModal(true)}>
+    <MobileStats {...currentStats} />
+    <div className="mobile-planning">
+      <section className="mobile-task-browser">
+        <nav className="mobile-categories" aria-label={translate("Available Tasks")}>{(['Study', 'Entertainment', 'Social'] as Category[]).map(category => <button type="button" key={category} aria-pressed={category === activeCategory} onClick={() => setActiveCategory(category)}>{translate(category)}</button>)}</nav>
+        <div className="mobile-task-grid">{loading ? <p>{translate("Loading tasks…")}</p> : visibleTasks.map(task => <button type="button" key={task.id} onClick={() => toggleTask(task.id)} disabled={selectedIds.length >= MAX_PLAYER_SELECTIONS}><span>{translate(task.name)}</span><span aria-hidden="true">＋</span></button>)}</div>
+      </section>
+      <aside className="mobile-plan"><h2>{translate("Selected This Quarter")}</h2><p>{translate(selectedIds.length)} / {translate(MAX_PLAYER_SELECTIONS)}</p>
+        <div className="mobile-selected">{selectedTasks.map(task => task && <button type="button" key={task.id} onClick={() => toggleTask(task.id)} aria-label={translate(`Remove ${task.name}`)}>{translate(task.name)}<span aria-hidden="true"> ×</span></button>)}</div>
+        <button type="button" className="mobile-primary" disabled={selectedIds.length !== MAX_PLAYER_SELECTIONS} onClick={handleConfirm}>{translate("Start Month")}</button>
+      </aside>
+    </div>
+    {showSettingsModal && <SettingsModal musicEnabled={musicEnabled} sfxEnabled={sfxEnabled} onMusicToggle={setMusicEnabled} onSfxToggle={setSfxEnabled} onClose={() => setShowSettingsModal(false)} />}
+  </MobileFrame>
   return (
     <div
       className="flex h-dvh w-full flex-col overflow-hidden"
@@ -171,15 +190,13 @@ export function MonthlyTaskSelection() {
             transition={{ duration: 0.2 }}
             className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[9999] rounded-lg bg-desk-dark px-6 py-3 shadow-xl"
           >
-            <p className="font-serif text-sm font-bold text-btn-text">
-              You've selected enough tasks — ready to start!
-            </p>
+            <p className="font-serif text-sm font-bold text-btn-text">{translate("You've selected enough tasks — ready to start!")}</p>
           </motion.div>
         )}
       </AnimatePresence>
 
       <div className="w-full shrink-0" style={{ height: '104px', marginBottom: 100 }}>
-        <img
+        <LocalizedImage
           src={taskTip}
           alt="Tip"
           className="h-full w-full"
@@ -191,9 +208,9 @@ export function MonthlyTaskSelection() {
         type="button"
         onClick={() => setShowSettingsModal(true)}
         className="fixed bottom-[2vh] right-[2vw] z-30 w-[54px] transition duration-200 hover:rotate-45 hover:scale-110 active:scale-95 sm:w-[74px]"
-        aria-label="Settings"
+        aria-label={translate("Settings")}
       >
-        <img src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
+        <LocalizedImage src={settingImg} alt="Settings" className="w-full drop-shadow-lg" />
       </button>
 
       {showSettingsModal && (

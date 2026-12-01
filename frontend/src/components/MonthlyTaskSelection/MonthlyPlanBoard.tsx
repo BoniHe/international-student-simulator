@@ -1,3 +1,4 @@
+import { translate, useLanguage, LocalizedImage } from '../../i18n/locale'
 import { useState, useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type Task, MAX_PLAYER_SELECTIONS } from './types'
@@ -24,6 +25,7 @@ export function MonthlyPlanBoard({
   onRemove,
   onConfirm,
 }: Props) {
+  useLanguage()
   const [randomSlotFinished, setRandomSlotFinished] = useState(false)
 
   useEffect(() => {
@@ -45,18 +47,17 @@ export function MonthlyPlanBoard({
     >
       {/* Header — title image with text overlaid */}
       <div className="relative shrink-0 flex items-center justify-center" style={{ height: '66px' }}>
-        <img
+        <LocalizedImage
           src={selectedTasksTitle}
           alt=""
           className="absolute inset-0 w-full h-full"
           style={{ objectFit: 'contain', objectPosition: 'center' }}
         />
-        <p className="relative font-serif font-bold text-desk-dark" style={{ marginTop: '-16px' }}>Selected This Quarter</p>
+        <p className="relative font-serif font-bold text-desk-dark" style={{ marginTop: '-16px' }}>{translate("Selected This Quarter")}</p>
       </div>
 
       {/* Count label */}
-      <p className="shrink-0 text-center font-serif text-xs text-desk-mid py-1">
-        Selected {selectedCount}/{MAX_PLAYER_SELECTIONS}
+      <p className="shrink-0 text-center font-serif text-xs text-desk-mid py-1">{translate("Selected ")}{translate(selectedCount)}/{translate(MAX_PLAYER_SELECTIONS)}
       </p>
 
       {/* Slot cards + confirm button */}
@@ -87,7 +88,7 @@ export function MonthlyPlanBoard({
               <SelectedSlot
                 task={undefined}
                 onRemove={() => {}}
-                placeholder="Random Task"
+                placeholder={translate("Random Task")}
               />
             </motion.div>
           )}
@@ -111,7 +112,7 @@ export function MonthlyPlanBoard({
               className="w-full"
               style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
             >
-              <img src={taskConfirmBottom} alt="Start Month" className="w-full h-auto" />
+              <LocalizedImage src={taskConfirmBottom} alt="Start Month" className="w-full h-auto" />
             </motion.button>
           )}
         </AnimatePresence>
