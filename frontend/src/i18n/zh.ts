@@ -1,5 +1,21 @@
 // Display-only translations. Canonical English data and stable IDs stay unchanged.
 export const zh: Record<string, string> = {
+  "Plan Your Quarter": "安排本季度",
+  "Add four tasks to your plan. One random event is drawn when you start.": "选择四项任务。开始后，系统会再抽取一个随机事件。",
+  "Start Quarter": "开始本季度",
+  "Drawing an event\u2026": "正在抽取事件…",
+  "No available tasks in this category.": "这个类别暂时没有可选任务。",
+  "Could not load tasks. Please try again.": "无法加载任务，请重试。",
+  "Drawn when the quarter starts": "开始本季度时抽取",
+  "Empty task slot": "待选任务",
+  "Mixed effects": "综合影响",
+  "Move earlier": "提前",
+  "Move later": "延后",
+  "Could not draw a random event. Your selections are still here.": "暂时无法抽取随机事件，已选任务仍在。",
+  "Retry": "重试",
+  "Study focus": "偏学业",
+  "Health focus": "偏健康",
+  "Wealth focus": "偏财富",
   'Four quarters abroad. Balance study, health, and money. Your choices shape how the year ends.':
     '四个季度的留学生活。平衡学业、健康与开销，每一次选择都将影响你的结局。',
   'Character list': '角色列表',

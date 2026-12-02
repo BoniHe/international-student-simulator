@@ -12,9 +12,23 @@ vi.mock('motion/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('motion/react')>()
   const { forwardRef, createElement } = await import('react')
   const noAnim = (tag: string) =>
-    forwardRef(({ children, initial: _i, animate: _a, exit: _e, transition: _t,
-      whileHover: _wh, whileTap: _wt, layout: _l, layoutId: _li, variants: _v, ...rest }: any, ref: any) =>
-      createElement(tag, { ...rest, ref }, children)
+    forwardRef(
+      (
+        {
+          children,
+          initial: _i,
+          animate: _a,
+          exit: _e,
+          transition: _t,
+          whileHover: _wh,
+          whileTap: _wt,
+          layout: _l,
+          layoutId: _li,
+          variants: _v,
+          ...rest
+        }: any,
+        ref: any,
+      ) => createElement(tag, { ...rest, ref }, children),
     )
   return {
     ...actual,
@@ -26,16 +40,45 @@ vi.mock('motion/react', async (importOriginal) => {
 
 vi.mock('../contexts/MusicContext', () => ({
   useMusicContext: () => ({
-    musicEnabled: false, setMusicEnabled: vi.fn(),
-    sfxEnabled: false, setSfxEnabled: vi.fn(),
+    musicEnabled: false,
+    setMusicEnabled: vi.fn(),
+    sfxEnabled: false,
+    setSfxEnabled: vi.fn(),
     setCustomBgm: vi.fn(),
   }),
 }))
 
 const MOCK_EVENTS = [
-  { _id: '1', eventKey: 'study-001', title: 'Go to Lecture', category: 'study' as const, quarter: 1, description: '', options: [], achievementKey: null },
-  { _id: '2', eventKey: 'study-002', title: 'Study Group', category: 'study' as const, quarter: 1, description: '', options: [], achievementKey: null },
-  { _id: '3', eventKey: 'social-001', title: 'Join a Club', category: 'social' as const, quarter: 1, description: '', options: [], achievementKey: null },
+  {
+    _id: '1',
+    eventKey: 'study-001',
+    title: 'Go to Lecture',
+    category: 'study' as const,
+    quarter: 1,
+    description: '',
+    options: [],
+    achievementKey: null,
+  },
+  {
+    _id: '2',
+    eventKey: 'study-002',
+    title: 'Study Group',
+    category: 'study' as const,
+    quarter: 1,
+    description: '',
+    options: [],
+    achievementKey: null,
+  },
+  {
+    _id: '3',
+    eventKey: 'social-001',
+    title: 'Join a Club',
+    category: 'social' as const,
+    quarter: 1,
+    description: '',
+    options: [],
+    achievementKey: null,
+  },
 ]
 
 vi.mock('../api/events', () => ({
@@ -63,7 +106,7 @@ function renderScreen(store = makeStore()) {
       <MemoryRouter>
         <MonthlyTaskSelection />
       </MemoryRouter>
-    </Provider>
+    </Provider>,
   )
 }
 
@@ -113,34 +156,70 @@ describe('MonthlyTaskSelection', () => {
       fireEvent.click(available)
       expect(screen.queryByRole('button', { name: 'Go to Lecture' })).toBeNull()
       const selected = screen.getByRole('button', { name: 'Remove Go to Lecture' })
-      expect(selected.querySelector('img')).toHaveAttribute('src', illustration)
+      expect(selected.closest('li')?.querySelector('img')).toHaveAttribute('src', illustration)
 
       fireEvent.click(selected)
-      expect(screen.getByRole('button', { name: 'Go to Lecture' }).querySelector('img'))
-        .toHaveAttribute('src', illustration)
+      expect(
+        screen.getByRole('button', { name: 'Go to Lecture' }).querySelector('img'),
+      ).toHaveAttribute('src', illustration)
     } finally {
       vi.unstubAllGlobals()
     }
   })
 
-  it('starts tasks in the new order, leaving the surprise after the chosen tasks', async () => {
-    const store = makeStore()
-    vi.mocked(fetchRandomEvent).mockResolvedValue({
-      event: { ...MOCK_EVENTS[0], eventKey: 'surprise', category: 'random' },
+  it('requires four distinct tasks and preserves their order when starting with one random event', async () => {
+    const extra = ['Outline an Essay', 'Visit the Library', 'Review Notes'].map((title, index) => ({
+      ...MOCK_EVENTS[0],
+      _id: String(index + 4),
+      eventKey: `study-extra-${index}`,
+      title,
+    }))
+    vi.mocked(fetchEventsByQuarter).mockResolvedValue({
+      quarter: 1,
+      events: [...MOCK_EVENTS, ...extra],
     })
+    const event = {
+      ...MOCK_EVENTS[0],
+      eventKey: 'random-001',
+      title: 'A Surprise',
+      category: 'random' as const,
+    }
+    vi.mocked(fetchRandomEvent)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ event })
+    const store = makeStore()
     renderScreen(store)
-    fireEvent.click(await screen.findByRole('button', { name: 'Go to Lecture' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Study Group' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Social' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Join a Club' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Move one place earlier: Join a Club' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Move one place earlier: Join a Club' }))
-    expect(screen.getByRole('button', { name: 'Move one place earlier: Join a Club' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Start Month' }))
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/task-interaction'))
-    expect(store.getState().game.quarters[1]?.selectedTasks.map((task) => task.id))
-      .toEqual(['social-001', 'study-001', 'study-002'])
-    expect(store.getState().game.quarters[1]?.randomTask?.id).toBe('surprise')
+
+    const start = screen.getByRole('button', { name: /start quarter/i })
+    expect(screen.getByText('Random Event')).toBeInTheDocument()
+    const first = await screen.findByRole('button', { name: /go to lecture/i })
+    fireEvent.click(first)
+    for (const title of ['Study Group', 'Outline an Essay']) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(title, 'i') }))
+    }
+    expect(screen.getByText('3 / 4')).toBeInTheDocument()
+    expect(start).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /visit the library/i }))
+    expect(screen.getByText('4 / 4')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /review notes/i })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: /move earlier.*study group/i }))
+    fireEvent.click(start)
+    await screen.findByRole('alert')
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(screen.getByText('4 / 4')).toBeInTheDocument()
+    fireEvent.click(start)
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/task-interaction', { replace: true }),
+    )
+    const plan = store.getState().game.quarters[1]
+    expect(plan?.selectedTasks.map(({ name }) => name)).toEqual([
+      'Study Group',
+      'Go to Lecture',
+      'Outline an Essay',
+      'Visit the Library',
+    ])
+    expect(plan?.randomTask?.id).toBe('random-001')
   })
 
   it('shows no tasks when API returns empty events', async () => {

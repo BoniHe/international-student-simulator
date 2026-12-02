@@ -6,7 +6,7 @@ import type { CampusStory } from '../game/campusStory'
 import type { RunDecision } from '../game/runJournal'
 
 interface QuarterTasks {
-  selectedTasks: Task[]   // 3 player-chosen tasks
+  selectedTasks: Task[]   // Player-chosen tasks in play order
   randomTask: Task | null // 1 system-assigned random task
 }
 
