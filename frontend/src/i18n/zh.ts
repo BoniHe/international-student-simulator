@@ -1,5 +1,9 @@
 // Display-only translations. Canonical English data and stable IDs stay unchanged.
 export const zh: Record<string, string> = {
+  'Four quarters abroad. Balance study, health, and money. Your choices shape how the year ends.':
+    '四个季度的留学生活。平衡学业、健康与开销，每一次选择都将影响你的结局。',
+  'Character list': '角色列表',
+  'Character profile': '角色档案',
   "Each character has one ability to use during the run.": "每个角色都有一个整局只能用一次的特长。",
   "Borrow the Annotated Notes": "借一份带批注的笔记",
   "Borrow annotated notes and skip a late study session. Gain up to 2 Intelligence and 1 Health.": "借来一份带批注的笔记，省下一次熬夜。智力最多增加 2 点，健康最多增加 1 点。",

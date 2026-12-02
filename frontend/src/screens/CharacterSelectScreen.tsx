@@ -1,132 +1,154 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { translate as t, useLanguage } from '../i18n/locale'
 import { characters, type Character } from '../components/CharacterSelectScreen/constants'
-import { MONTHLY_TASK_PRELOAD_IMAGES } from '../components/MonthlyTaskSelection/images'
 import { SettingsModal } from '../components/TitleScreen/SettingsModal'
-import { useMusicContext } from '../contexts/MusicContext'
-import { selectCharacter } from '../slices/gameSlice'
-import { usePreloadImages } from '../utils/preloadImages'
 import { getRoleAbility } from '../game/roleAbilities'
+import { useMusicContext } from '../contexts/MusicContext'
+import { translate, useLanguage } from '../i18n/locale'
+import { selectCharacter } from '../slices/gameSlice'
 import type { AppDispatch } from '../store'
-import taskBg from '../assets/CommonImage/common-background.png'
+import '../entry.css'
+
+const portraits = import.meta.glob<string>('../assets/Entry/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+})
+
+function portraitFor(character: Character) {
+  return portraits[`../assets/Entry/${character.id}.webp`] ?? character.icon
+}
 
 const attributes = [
-  { key: 'intelligence', label: 'Intelligence' },
-  { key: 'health', label: 'Health' },
-  { key: 'wealth', label: 'Wealth' },
+  { key: 'intelligence', label: 'Intelligence', symbol: '✦' },
+  { key: 'health', label: 'Health', symbol: '♥' },
+  { key: 'wealth', label: 'Wealth', symbol: '◆' },
 ] as const
 
 export function CharacterSelectScreen() {
   useLanguage()
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
-  const cards = useRef<HTMLDivElement>(null)
   const { musicEnabled, setMusicEnabled, sfxEnabled, setSfxEnabled } = useMusicContext()
-  const [showSettings, setShowSettings] = useState(false)
-  usePreloadImages([taskBg, ...MONTHLY_TASK_PRELOAD_IMAGES])
+  const [activeCharacter, setActiveCharacter] = useState(characters[0])
+  const [showSettingsModal, setShowSettingsModal] = useState(false)
+
+  const ability = getRoleAbility(activeCharacter.id)
 
   function chooseCharacter(character: Character) {
     dispatch(selectCharacter(character))
     navigate('/monthly-task-selection')
   }
 
-  function scrollCharacters(direction: -1 | 1) {
-    const list = cards.current
-    if (!list) return
-    const firstCard = list.firstElementChild
-    const cardWidth = firstCard?.getBoundingClientRect().width || list.clientWidth
-    list.scrollBy({ left: direction * (cardWidth + 12), behavior: 'smooth' })
-  }
-
   return (
-    <main className="sim-characters">
-      <header className="sim-topbar">
-        <button type="button" className="sim-quiet-button" onClick={() => navigate('/')}>
-          <span aria-hidden="true">←</span> {t('Back to Home')}
-        </button>
-        <button type="button" className="sim-quiet-button" onClick={() => setShowSettings(true)}>
-          {t('Settings')}
-        </button>
-      </header>
-      <section className="sim-roster" aria-labelledby="character-heading">
-        <div className="sim-roster-heading">
-          <div>
-            <h1 id="character-heading">{t('Choose Your Character')}</h1>
-            <p>{t('Each character has one ability to use during the run.')}</p>
-          </div>
-          <div className="sim-roster-controls">
-            <button
-              type="button"
-              className="sim-quiet-button"
-              aria-label={t('Scroll left')}
-              onClick={() => scrollCharacters(-1)}
+    <main className="entry-screen entry-character-screen">
+      <div className="entry-page">
+        <header className="entry-toolbar">
+          <button
+            type="button"
+            className="entry-button entry-button--small"
+            onClick={() => navigate('/')}
+          >
+            <span aria-hidden="true">←</span> {translate('Back to Home')}
+          </button>
+          <button
+            type="button"
+            className="entry-button entry-button--small"
+            onClick={() => setShowSettingsModal(true)}
+          >
+            {translate('Settings')}
+          </button>
+        </header>
+
+        <section className="entry-character-sheet">
+          <div className="entry-character-roster">
+            <h1>{translate('Choose Your Character')}</h1>
+            <p>{translate('Each character starts with different attribute levels.')}</p>
+            <div
+              className="entry-roster-grid"
+              role="group"
+              aria-label={translate('Character list')}
             >
-              ←
-            </button>
-            <button
-              type="button"
-              className="sim-quiet-button"
-              aria-label={t('Scroll right')}
-              onClick={() => scrollCharacters(1)}
-            >
-              →
-            </button>
-          </div>
-        </div>
-        <div className="sim-card-list" ref={cards}>
-          {characters.map((character) => {
-            const ability = getRoleAbility(character.id)
-            return (
-              <article className="sim-character-card" key={character.id}>
-                <div className="sim-character-art">
-                  <img src={character.icon} alt="" />
-                </div>
-                <div className="sim-character-details">
-                  <p className="sim-character-route">{t(character.subtitle)}</p>
-                  <h2>{t(character.title)}</h2>
-                  <p className="sim-character-description">{t(character.description)}</p>
-                </div>
-                <div className="sim-character-data">
-                  {ability && (
-                    <p className="sim-character-ability">
-                      <strong>{t(ability.title)}</strong>
-                      <span>{t(ability.description)}</span>
-                    </p>
-                  )}
-                  <dl className="sim-character-stats">
-                    {attributes.map(({ key, label }) => (
-                      <div key={key}>
-                        <dt>{t(label)}</dt>
-                        <dd>
-                          {character.stats[key]}
-                          <span aria-hidden="true"> / 10</span>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+              {characters.map((character) => (
                 <button
-                  className="sim-character-select"
                   type="button"
-                  aria-label={t(`Select ${character.title}`)}
-                  onClick={() => chooseCharacter(character)}
+                  key={character.id}
+                  className="entry-roster-card"
+                  aria-pressed={activeCharacter.id === character.id}
+                  aria-controls="entry-character-preview"
+                  onClick={() => setActiveCharacter(character)}
                 >
-                  {t('Select')} <span aria-hidden="true">→</span>
+                  <img src={portraitFor(character)} alt="" />
+                  <span>{translate(character.title)}</span>
                 </button>
-              </article>
-            )
-          })}
-        </div>
-      </section>
-      {showSettings && (
+              ))}
+            </div>
+          </div>
+
+          <section
+            id="entry-character-preview"
+            className="entry-character-detail"
+            aria-label={translate('Character profile')}
+          >
+            <div className="entry-character-portrait">
+              <img src={portraitFor(activeCharacter)} alt="" />
+            </div>
+            <div className="entry-character-info">
+              <h2>{translate(activeCharacter.title)}</h2>
+              <p className="entry-character-description">
+                {translate(activeCharacter.description)}
+              </p>
+              {ability && (
+                <p className="entry-ability">
+                  <strong>{translate(ability.title)}</strong>
+                  <span>{translate(ability.description)}</span>
+                </p>
+              )}
+              <ul className="entry-attributes" aria-label={translate('Attribute Levels')}>
+                {attributes.map(({ key, label, symbol }) => {
+                  const value = activeCharacter.stats[key]
+                  return (
+                    <li key={key} data-attribute={key}>
+                      <span aria-hidden="true" className="entry-attribute-icon">
+                        {symbol}
+                      </span>
+                      <span className="entry-attribute-name">{translate(label)}</span>
+                      <meter
+                        className="entry-attribute-meter"
+                        min={0}
+                        max={10}
+                        value={value}
+                        aria-label={translate(label)}
+                      />
+                      <strong>
+                        {value}
+                        <span className="sr-only"> / 10</span>
+                      </strong>
+                    </li>
+                  )
+                })}
+              </ul>
+              <button
+                type="button"
+                className="entry-button entry-button--primary entry-character-confirm"
+                aria-label={translate(`Select ${activeCharacter.title}`)}
+                onClick={() => chooseCharacter(activeCharacter)}
+              >
+                {translate('Start Game')} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </section>
+        </section>
+      </div>
+
+      {showSettingsModal && (
         <SettingsModal
           musicEnabled={musicEnabled}
           sfxEnabled={sfxEnabled}
           onMusicToggle={setMusicEnabled}
           onSfxToggle={setSfxEnabled}
-          onClose={() => setShowSettings(false)}
+          onClose={() => setShowSettingsModal(false)}
         />
       )}
     </main>

@@ -5,7 +5,6 @@ import { useGoogleLogin } from '@react-oauth/google'
 import { post } from '../../utils/request'
 import { loginSuccess } from '../../slices/authSlice'
 import type { AppDispatch } from '../../store'
-
 interface AuthResponse {
   token: string
   userId: string
@@ -28,7 +27,7 @@ function GoogleSignInButton() {
     onSuccess: async (tokenResponse) => {
       try {
         const data = await post<AuthResponse>('/user/google', {
-          access_token: tokenResponse.access_token,
+          ['access_token']: tokenResponse.access_token,
         })
         dispatch(loginSuccess(data))
         navigate('/characters')
@@ -39,7 +38,7 @@ function GoogleSignInButton() {
   })
 
   return (
-    <button type="button" className="sim-secondary-action" onClick={() => googleLogin()}>
+    <button type="button" onClick={() => googleLogin()} className="entry-text-button">
       {translate('Sign In')}
     </button>
   )
@@ -58,20 +57,23 @@ export function MainButtons({
 }) {
   useLanguage()
   return (
-    <div className="sim-hero-actions">
-      <button type="button" className="sim-primary-action" onClick={onStart}>
-        {translate('Start Game')} <span aria-hidden="true">→</span>
-      </button>
-      <div className="sim-hero-secondary">
-        {!isLoggedIn && googleClientId && <GoogleSignInButton />}
-        {isLoggedIn && (
-          <button type="button" className="sim-secondary-action" onClick={onLogout}>
-            {translate('Sign Out')}
-          </button>
-        )}
-        <button type="button" className="sim-secondary-action" onClick={onAbout}>
+    <div className="entry-actions">
+      <div className="entry-play-actions">
+        <button type="button" className="entry-button entry-button--primary" onClick={onStart}>
+          {translate('Start Game')} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <div className="entry-utility-actions">
+        <button type="button" className="entry-text-button" onClick={onAbout}>
           {translate('About Us')}
         </button>
+        {isLoggedIn ? (
+          <button type="button" className="entry-text-button" onClick={onLogout}>
+            {translate('Sign Out')}
+          </button>
+        ) : googleClientId ? (
+          <GoogleSignInButton />
+        ) : null}
       </div>
     </div>
   )
